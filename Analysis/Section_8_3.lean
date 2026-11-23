@@ -23,8 +23,7 @@ notions with existing summation notions.
 namespace Chapter8
 
 /-- Theorem 8.3.1 -/
-theorem EqualCard.power_set_false (X:Type) : ¬ EqualCard X (Set X) := by
-  -- This proof is written to follow the structure of the original text.
+theorem EqualCard.power_set_false (X:Type) : ¬ EqualCard X (Set X) := by -- This proof is written to follow the structure of the original text.
   by_contra!; choose f hf using this
   set A := {x | x ∉ f x }; choose x hx using hf.2 A
   by_cases h : x ∈ A <;> have h' := h
@@ -158,7 +157,42 @@ theorem Uncountable.real : Uncountable ℝ := by
 
 /-- Exercise 8.3.1 -/
 example {X:Type} [Finite X] : Nat.card (Set X) = 2 ^ Nat.card X := by
-  sorry
+  classical
+  induction' hcard : Nat.card X with k hind generalizing X
+  · haveI : IsEmpty X := by
+      obtain h | h := Nat.card_eq_zero.mp hcard
+      · exact h
+      · exact h.false.elim
+    simp [Nat.card_eq_fintype_card]
+  · have : Nat.card X ≠ 0 := by omega
+    obtain ⟨hnemp, _⟩ := Nat.card_ne_zero.mp this
+    let x := hnemp.some
+    let X' := {a : X // a ≠ x}
+    have hX' : Nat.card X' = k := by
+      letI := Fintype.ofFinite X
+      have : Nat.card X' = Nat.card X - 1 := by
+        simp [X', Nat.card_eq_fintype_card, Fintype.card_subtype_compl]
+      omega
+    have hpX' := hind hX'
+    let e : Set X ≃ Prop × Set X' := {
+      toFun := fun s ↦ (x ∈ s, {a | a.val ∈ s})
+      invFun := fun p ↦ {a | ∃ h : a ≠ x, (⟨a, h⟩ : X') ∈ p.2} ∪ {a | a = x ∧ p.1}
+      left_inv := by
+        intro s
+        ext a
+        by_cases h : a = x <;> simp [Set.mem_setOf_eq, h]
+        rfl
+      right_inv := by
+        intro ⟨p, s⟩
+        apply Prod.ext
+        · simp
+        · ext a
+          simp [a.property]
+    }
+    calc
+      Nat.card (Set X) = Nat.card (Prop × Set X') := Nat.card_congr e
+      _ = 2 * Nat.card (Set X') := by rw [Nat.card_prod]; simp [Nat.card_eq_fintype_card]
+      _ = 2 ^ (k + 1) := by rw [hpX', pow_succ]; omega
 
 open Classical in
 /-- Exercise 8.3.2.  Some subtle type changes due to how sets are implemented in Mathlib. Also we shift the sequence {lit}`D` by one so that we can work in {lean}`Set A` rather than {lean}`Set B`. -/
@@ -168,7 +202,120 @@ theorem Schroder_Bernstein_lemma {X: Type} {A B C: Set X} (hAB: A ⊆ B) (hBC: B
   let g : A → B := fun x ↦ if h: x ∈ ⋃ n, D n ∧ ∃ y:B, f ⟨↑y, hBC y.property⟩ = x then h.2.choose else ⟨ ↑x, hAB x.property ⟩
   Function.Bijective g
   := by
-  sorry
+    let eAB := A.embeddingOfSubset B hAB
+    let eBC := B.embeddingOfSubset C hBC
+    let F (y : B) : A := f (eBC y)
+    set D : ℕ → Set A := Nat.rec
+      ((f.image ∘ eBC.image) {y : B | ↑y ∉ A})
+      (fun _ ↦ f.image ∘ eBC.image ∘ eAB.image)
+
+    have hD0 {x : A} : x ∈ D 0 ↔ ∃ y : B, ↑y ∉ A ∧ F y = x := by
+      change x ∈ f '' (eBC '' {y : B | ↑y ∉ A}) ↔ _
+      constructor
+      · rintro ⟨_, ⟨y, hy, rfl⟩, hfy⟩
+        exact ⟨y, hy, hfy⟩
+      · rintro ⟨y, hy, hfy⟩
+        exact ⟨eBC y, ⟨y, hy, rfl⟩, hfy⟩
+    have hDsucc {n : ℕ} {x : A} :
+        x ∈ D (n + 1) ↔ ∃ a ∈ D n, F (eAB a) = x := by
+      change x ∈ f '' (eBC '' (eAB '' D n)) ↔ _
+      constructor
+      · rintro ⟨_, ⟨_, ⟨a, ha, rfl⟩, rfl⟩, hfa⟩
+        exact ⟨a, ha, hfa⟩
+      · rintro ⟨a, ha, hfa⟩
+        exact ⟨eBC (eAB a), ⟨eAB a, ⟨a, ha, rfl⟩, rfl⟩, hfa⟩
+    have hF : Function.Injective F := f.injective.comp eBC.injective
+    have hF_not_D0 (a : A) : F (eAB a) ∉ D 0 := by
+      intro ha
+      obtain ⟨y, hy, heq⟩ := hD0.mp ha
+      rw [hF heq] at hy
+      exact hy a.property
+
+    have hD_disjoint_ind {i j : ℕ} (hdisj : Disjoint (D i) (D j)) :
+        Disjoint (D (i + 1)) (D (j + 1)) := by
+      rw [Set.disjoint_left] at hdisj ⊢
+      intro x hxi hxj
+      obtain ⟨a, ha, hfa⟩ := hDsucc.mp hxi
+      obtain ⟨b, hb, hfb⟩ := hDsucc.mp hxj
+      have hab : a = b := eAB.injective (hF (hfa.trans hfb.symm))
+      exact hdisj ha (hab.symm ▸ hb)
+    have hdisj_of_lt (i j : ℕ) (hij : i < j) : Disjoint (D i) (D j) := by
+      induction i generalizing j with
+      | zero =>
+        cases j with
+        | zero => omega
+        | succ j =>
+          rw [Set.disjoint_left]
+          intro x hx0 hxj
+          obtain ⟨a, _, rfl⟩ := hDsucc.mp hxj
+          exact hF_not_D0 a hx0
+      | succ i ih =>
+        cases j with
+        | zero => omega
+        | succ j =>
+          exact hD_disjoint_ind (ih j (Nat.lt_of_succ_lt_succ hij))
+    have h_pairwise_disjoint : Set.univ.PairwiseDisjoint D := by
+      intro i _ j _ hij
+      rcases lt_or_gt_of_ne hij with h | h
+      · exact hdisj_of_lt i j h
+      · exact (hdisj_of_lt j i h).symm
+
+    set U : Set A := ⋃ n, D n
+    have hpreimage {x : A} (hx : x ∈ U) : ∃ y : B, F y = x := by
+      obtain ⟨n, hn⟩ := Set.mem_iUnion.mp hx
+      cases n with
+      | zero =>
+        obtain ⟨y, _, hfy⟩ := hD0.mp hn
+        exact ⟨y, hfy⟩
+      | succ n =>
+        obtain ⟨a, _, hfa⟩ := hDsucc.mp hn
+        exact ⟨eAB a, hfa⟩
+    -- For points of A, taking the image under F advances one stage in D.
+    have hF_mem_U (a : A) : F (eAB a) ∈ U ↔ a ∈ U := by
+      constructor
+      · intro ha
+        obtain ⟨n, hn⟩ := Set.mem_iUnion.mp ha
+        cases n with
+        | zero => exact (hF_not_D0 a hn).elim
+        | succ n =>
+          obtain ⟨b, hb, heq⟩ := hDsucc.mp hn
+          have hba : b = a := eAB.injective (hF heq)
+          exact Set.mem_iUnion.mpr ⟨n, hba ▸ hb⟩
+      · intro ha
+        obtain ⟨n, hn⟩ := Set.mem_iUnion.mp ha
+        exact Set.mem_iUnion.mpr ⟨n + 1, hDsucc.mpr ⟨a, hn, rfl⟩⟩
+
+    let g (x : A) : B := if h : x ∈ U ∧ ∃ y : B, F y = x then h.2.choose else eAB x
+    change Set.univ.PairwiseDisjoint D ∧ Function.Bijective g
+    have hfg {x : A} (hx : x ∈ U) : F (g x) = x := by
+      have h : x ∈ U ∧ ∃ y : B, F y = x := ⟨hx, hpreimage hx⟩
+      simp only [g, dif_pos h]
+      exact h.2.choose_spec
+    have hg {x : A} (hx : x ∉ U) : g x = eAB x := by
+      exact dif_neg (fun h => hx h.1)
+    have h_cross {a b : A} (ha : a ∈ U) (hb : b ∉ U) (heq : g a = g b) : False := by
+      have hfa := hfg ha
+      rw [heq, hg hb] at hfa
+      exact hb ((hF_mem_U b).mp (hfa.symm ▸ ha))
+
+    refine ⟨h_pairwise_disjoint, ?_, ?_⟩
+    · intro a b heq
+      by_cases ha : a ∈ U <;> by_cases hb : b ∈ U
+      · exact (hfg ha).symm.trans ((congrArg F heq).trans (hfg hb))
+      · exact (h_cross ha hb heq).elim
+      · exact (h_cross hb ha heq.symm).elim
+      · exact eAB.injective ((hg ha).symm.trans (heq.trans (hg hb)))
+    · intro y
+      have h_inverse {y : B} (hy : F y ∈ U) : g (F y) = y := hF (hfg hy)
+      by_cases hy : (y : X) ∈ A
+      · let a : A := ⟨y, hy⟩
+        have ha : eAB a = y := Subtype.ext rfl
+        by_cases haU : a ∈ U
+        · refine ⟨F y, h_inverse ?_⟩
+          rw [← ha]
+          exact (hF_mem_U a).mpr haU
+        · exact ⟨a, (hg haU).trans ha⟩
+      · exact ⟨F y, h_inverse (Set.mem_iUnion.mpr ⟨0, hD0.mpr ⟨y, hy, rfl⟩⟩)⟩
 
 abbrev LeCard (X Y: Type) : Prop := ∃ f: X → Y, Function.Injective f
 
