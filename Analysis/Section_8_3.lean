@@ -321,12 +321,40 @@ abbrev LeCard (X Y: Type) : Prop := ∃ f: X → Y, Function.Injective f
 
 /-- Exercise 8.3.3 -/
 theorem Schroder_Bernstein {X Y:Type} (hXY : LeCard X Y) (hYX : LeCard Y X) : EqualCard X Y := by
-  sorry
+  obtain ⟨f, hf⟩ := hXY
+  obtain ⟨g, hg⟩ := hYX
+  let C : Set X := .univ
+  let B := Set.range g
+  let A := Set.range (g ∘ f)
+  have hAB : A ⊆ B := Set.range_comp_subset_range f g
+  have hBC : B ⊆ C := Set.subset_univ B
+
+  let eXA : X ≃ A := Equiv.ofInjective (g ∘ f) (hg.comp hf)
+  let f' : C ↪ A := (Equiv.Set.univ X).toEmbedding.trans eXA.toEmbedding
+  obtain ⟨_, hbij⟩ := Schroder_Bernstein_lemma hAB hBC f'
+  have heAB : EqualCard A B := ⟨_, hbij⟩
+  have heBY : EqualCard B Y := EqualCard.iff.mpr ⟨(Equiv.ofInjective g hg).symm⟩
+  have heXA : EqualCard X A := EqualCard.iff.mpr ⟨eXA⟩
+  exact (heXA.trans heAB).trans heBY
 
 abbrev LtCard (X Y: Type) : Prop := LeCard X Y ∧ ¬ EqualCard X Y
 
 /-- Exercise 8.3.4 -/
-example {X:Type} : LtCard X (Set X) := by sorry
+example {X:Type} : LtCard X (Set X) := by
+  constructor
+  . use fun x ↦ {x}
+    intro x1 x2; simp
+  by_contra heq
+  choose g hg using heq
+  set X' := {x:X | x ∉ (g x)}
+  obtain ⟨x',hx'⟩ := (hg.surjective X')
+  by_cases! hcon : x' ∈  X'
+  all_goals
+  . have := hcon
+    simp[X'] at this
+    rw[hx'] at this
+    contradiction
+
 
 example {A B C: Type} (hAB: LtCard A B) (hBC: LtCard B C) :
   LtCard A C := by
