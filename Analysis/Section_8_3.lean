@@ -341,38 +341,55 @@ abbrev LtCard (X Y: Type) : Prop := LeCard X Y ∧ ¬ EqualCard X Y
 
 /-- Exercise 8.3.4 -/
 example {X:Type} : LtCard X (Set X) := by
-  constructor
+  refine ⟨?_, EqualCard.power_set_false _⟩ 
   . use fun x ↦ {x}
-    intro x1 x2; simp
-  by_contra heq
-  choose g hg using heq
-  set X' := {x:X | x ∉ (g x)}
-  obtain ⟨x',hx'⟩ := (hg.surjective X')
-  by_cases! hcon : x' ∈  X'
-  all_goals
-  . have := hcon
-    simp[X'] at this
-    rw[hx'] at this
-    contradiction
+    exact Set.singleton_injective
+
 
 
 example {A B C: Type} (hAB: LtCard A B) (hBC: LtCard B C) :
   LtCard A C := by
-  sorry
+    obtain ⟨⟨f,hf⟩,hnAB ⟩ := hAB
+    obtain ⟨⟨g,hg⟩,hnBC ⟩ := hBC
+    refine ⟨⟨g∘f, hg.comp hf⟩ ,?_⟩ 
+    contrapose hnAB with hAC
+    choose fAC hfAC using hAC
+    have e  := (Equiv.ofBijective fAC hfAC).symm
+    have he :=  e.injective
+    apply Schroder_Bernstein
+    . use f
+    use e∘g
+    apply he.comp hg
 
 abbrev CardOrder : Preorder Type := {
   le := LeCard
   lt := LtCard
-  le_refl := by
-    sorry
-  le_trans := by
-    sorry
-  lt_iff_le_not_ge := by
-    sorry
+  le_refl X := by
+    use fun x ↦ x
+    exact Function.injective_id
+  le_trans X Y Z:= by
+    rintro ⟨f,hf⟩ ⟨g,hg⟩  
+    use g∘f
+    apply hg.comp hf
+  lt_iff_le_not_ge X Y:= by
+    constructor
+    . rintro ⟨hle,hne⟩ 
+      simp only [hle, true_and]
+      contrapose hne
+      exact Schroder_Bernstein hle hne
+    . rintro ⟨hle,hne⟩ 
+      unfold LtCard
+      simp only [hle,true_and]
+      contrapose hne
+      choose f hf using hne
+      replace f := Equiv.ofBijective f hf
+      use f.symm
+      exact Equiv.injective f.symm
 }
 
 /-- Exercise 8.3.5 -/
 example (X:Type) : ¬ CountablyInfinite (Set X) := by
+  
   sorry
 
 end Chapter8
