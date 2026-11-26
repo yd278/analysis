@@ -389,7 +389,21 @@ abbrev CardOrder : Preorder Type := {
 
 /-- Exercise 8.3.5 -/
 example (X:Type) : ¬ CountablyInfinite (Set X) := by
-  
-  sorry
+  intro hP
+  by_cases hFinite : Finite X
+  · letI : Finite X := hFinite
+    have hFiniteP : Finite (Set X) := inferInstance
+    exact (not_finite_iff_infinite.mpr hP.toInfinite) hFiniteP
+  · by_cases hCountable : Countable X
+    · have hX : CountablyInfinite X :=
+        (CountablyInfinite.iff' X).mpr ⟨hCountable, not_finite_iff_infinite.mp hFinite⟩
+      obtain ⟨e⟩ := EqualCard.iff.mp hX
+      letI : Uncountable (Set ℕ) := Uncountable.power_set_nat
+      have hUncountableP : Uncountable (Set X) :=
+        e.symm.injective.image_injective.uncountable
+      exact hUncountableP.not_countable hP.toCountable
+    · letI : Uncountable X := (uncountable_iff_not_countable X).mpr hCountable
+      have hUncountableP : Uncountable (Set X) := Set.singleton_injective.uncountable
+      exact hUncountableP.not_countable hP.toCountable
 
 end Chapter8
