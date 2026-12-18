@@ -1,3 +1,27 @@
+# Personal Solutions Fork — Lean Formalization of _Analysis I_
+
+This is a personal study fork of [teorth/analysis](https://github.com/teorth/analysis) containing my Lean 4 solutions to the exercises in Terence Tao's _Analysis I_.
+
+## Progress
+
+| Chapter | Status |
+|---|---|
+| Chapter 2: The natural numbers (2.1–2.3, epilogue) | ✅ Done |
+| Chapter 3: Set theory (3.1–3.6, epilogue) | ✅ Done |
+| Chapter 4: Integers and rationals (4.1–4.4) | ✅ Done |
+| Chapter 5: The real numbers (5.1–5.6, epilogue) | ✅ Done |
+| Chapter 6: Limits of sequences (6.1–6.7, epilogue) | ✅ Done |
+| Chapter 7: Series (7.1–7.5) | ✅ Done |
+| Chapter 8: Infinite sets (8.1–8.5) | 🚧 In progress (8.1–8.3 done; 8.4 next) |
+| Chapters 9–11 & Appendices A–B | ⏳ Planned |
+
+## Toolchain & Upstream Sync Notes
+
+- **Lean / Mathlib toolchain**: pinned at `leanprover/lean4:v4.29.0-rc8` (`lakefile.lean` / `lean-toolchain`).
+- **Upstream sync policy**: forked from `teorth/analysis` (merge base `5cadde6`), with untouched upcoming sections (`8.5–11.10` and `Appendix A.4`) selectively synced to `a19a5bf` (the last upstream commit on `v4.29.0-rc8`) to pick up exercise statement bugfixes while avoiding toolchain-upgrade churn on completed chapters.
+
+---
+
 # Lean formalization of _Analysis I_
 
 The files in this directory contain a formalization of my text [_Analysis I_](https://terrytao.wordpress.com/books/analysis-i/) into [Lean](https://lean-lang.org/). The formalization is intended to be as faithful a paraphrasing as possible to the original text, while also showcasing Lean's features and syntax.  In particular, the formalization is _not_ optimized for efficiency, and in some cases may deviate from idiomatic Lean usage.
