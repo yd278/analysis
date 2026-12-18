@@ -72,7 +72,7 @@ theorem MonotoneOn.exist_inverse {a b:ℝ} (h: a < b) (f: ℝ → ℝ) (hcont: C
    := by
   sorry
 
-/-- Example 9.8.4-/
+/-- Example 9.8.4 -/
 example {R :ℝ} (hR: R > 0) {n:ℕ} (hn: n > 0) : ∃ g : ℝ → ℝ, ∀ x ∈ Set.Icc 0 (R^n), (g x)^n = x := by
   set f : ℝ → ℝ := fun x ↦ x^n
   have hcont : ContinuousOn f (.Icc 0 R) := by fun_prop
@@ -134,27 +134,27 @@ theorem mono_of_continuous_inj {a b:ℝ} (h: a < b) {f:ℝ → ℝ}
   StrictMonoOn f (.Icc a b) ∨ StrictAntiOn f (.Icc a b) := by
   sorry
 
-/-- Exercise 9.8.4 -/
-def MonotoneOn.exist_inverse_without_continuity {a b:ℝ} (h: a < b) {f: ℝ → ℝ} (hmono: StrictMonoOn f (.Icc a b)) :
-  Decidable ( f '' (.Icc a b) = .Icc (f a) (f b) ∧
-  ∃ finv: ℝ → ℝ, ContinuousOn finv (.Icc (f a) (f b)) ∧ StrictMonoOn finv (.Icc (f a) (f b)) ∧
-  finv '' (.Icc (f a) (f b)) = .Icc a b ∧
-  (∀ x ∈ Set.Icc a b, finv (f x) = x) ∧
-  ∀ y ∈ Set.Icc (f a) (f b), f (finv y) = y )
-   := by
-  -- the first line of this construction should be either `apply isTrue` or `apply isFalse`.
+/-- Exercise 9.8.4 (without continuity) -/
+def MonotoneOn.exist_inverse_without_continuity :
+    Decidable (∀ (a b : ℝ) (_ : a < b) (f : ℝ → ℝ) (_ : StrictMonoOn f (.Icc a b)),
+      f '' (.Icc a b) = .Icc (f a) (f b) ∧
+      ∃ finv : ℝ → ℝ, ContinuousOn finv (.Icc (f a) (f b)) ∧ StrictMonoOn finv (.Icc (f a) (f b)) ∧
+        finv '' (.Icc (f a) (f b)) = .Icc a b ∧
+        (∀ x ∈ Set.Icc a b, finv (f x) = x) ∧
+        ∀ y ∈ Set.Icc (f a) (f b), f (finv y) = y) := by
+  -- apply isFalse: strict mono alone doesn't guarantee a continuous inverse
   sorry
 
-/-- Exercise 9.8.4 -/
-def MonotoneOn.exist_inverse_without_strictmono {a b:ℝ} (h: a < b) (f: ℝ → ℝ)
-  (hcont: ContinuousOn f (.Icc a b)) (hmono: MonotoneOn f (.Icc a b)) :
-  Decidable ( f '' (.Icc a b) = .Icc (f a) (f b) ∧
-  ∃ finv: ℝ → ℝ, ContinuousOn finv (.Icc (f a) (f b)) ∧ StrictMonoOn finv (.Icc (f a) (f b)) ∧
-  finv '' (.Icc (f a) (f b)) = .Icc a b ∧
-  (∀ x ∈ Set.Icc a b, finv (f x) = x) ∧
-  ∀ y ∈ Set.Icc (f a) (f b), f (finv y) = y )
-   := by
-  -- the first line of this construction should be either `apply isTrue` or `apply isFalse`.
+/-- Exercise 9.8.4 (without strict monotonicity) -/
+def MonotoneOn.exist_inverse_without_strictmono :
+    Decidable (∀ (a b : ℝ) (_ : a < b) (f : ℝ → ℝ) (_ : ContinuousOn f (.Icc a b))
+        (_ : MonotoneOn f (.Icc a b)),
+      f '' (.Icc a b) = .Icc (f a) (f b) ∧
+      ∃ finv : ℝ → ℝ, ContinuousOn finv (.Icc (f a) (f b)) ∧ StrictMonoOn finv (.Icc (f a) (f b)) ∧
+        finv '' (.Icc (f a) (f b)) = .Icc a b ∧
+        (∀ x ∈ Set.Icc a b, finv (f x) = x) ∧
+        ∀ y ∈ Set.Icc (f a) (f b), f (finv y) = y) := by
+  -- apply isFalse: e.g. a constant monotone f on [a,b] has no strict inverse
   sorry
 
 
