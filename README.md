@@ -12,7 +12,7 @@ This is a personal study fork of [teorth/analysis](https://github.com/teorth/ana
 | Chapter 5: The real numbers (5.1–5.6, epilogue) | ✅ Done |
 | Chapter 6: Limits of sequences (6.1–6.7, epilogue) | ✅ Done |
 | Chapter 7: Series (7.1–7.5) | ✅ Done |
-| Chapter 8: Infinite sets (8.1–8.5) | 🚧 In progress (8.1–8.3 done; 8.4 next) |
+| Chapter 8: Infinite sets (8.1–8.5) | 🚧 In progress (8.1–8.4 done; 8.5 next) |
 | Chapters 9–11 & Appendices A–B | ⏳ Planned |
 
 ## Toolchain & Upstream Sync Notes

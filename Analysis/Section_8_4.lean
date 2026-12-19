@@ -144,38 +144,113 @@ theorem exist_tendsTo_sup_of_closed {E: Set ℝ} (hnon: E.Nonempty) (hbound: Bdd
 /-- Proposition 8.4.7 / Exercise 8.4.1 -/
 theorem exists_function {X Y : Type} {P : X → Y → Prop} (h: ∀ x, ∃ y, P x y) :
   ∃ f : X → Y, ∀ x, P x (f x) := by
-  sorry
+    set fYX : X → Set Y := fun x ↦ {y | P x y}
+    have hf : ∀ x, Nonempty (fYX x) := by
+      peel h with x hp
+      choose y hy using hp
+      use y;simpa[fYX]
+    obtain ⟨f⟩  :=  axiom_of_choice hf
+    simp[fYX] at f
+    use fun x ↦ f x
+    grind
+
+
+
 
 /-- Exercise 8.4.1.  The spirit of the question here is to establish this result directly
 from {name}`exists_function`, avoiding previous results that relied more explicitly
 on the axiom of choice. -/
 theorem axiom_of_choice_from_exists_function {I: Type} {X: I → Type} (h : ∀ i, Nonempty (X i)) :
   Nonempty (∀ i, X i) := by
-  sorry
+  have h' : ∀ i : I, ∃ p : Σ j, X j, p.1 = i := by
+    intro i
+    obtain ⟨x⟩ := h i
+    exact ⟨⟨i, x⟩, rfl⟩
+  obtain ⟨f, hf⟩ := exists_function h'
+  exact ⟨fun i ↦ hf i ▸ (f i).2⟩
+
 
 /-- Exercise 8.4.2 -/
 theorem exists_set_singleton_intersect {I U:Type} {X: I → Set U} (h: Set.PairwiseDisjoint .univ X)
   (hnon: ∀ α, Nonempty (X α)) :
   ∃ Y : Set U, ∀ α, Nat.card (Y ∩ X α : Set U) = 1 := by
-  sorry
+    obtain ⟨f⟩ := axiom_of_choice hnon 
+    set g := fun x ↦ f x
+    use Set.range (fun x ↦ f x)
+    intro i
+    rw[Nat.card_eq_one_iff_exists]
+    use ⟨f i, by simp⟩ 
+    simp
+    intro j hj
+    by_cases! hij : j = i
+    . rw[hij]
+    have : (f j : U) ∈ X j := by simp 
+    have : (f j : U) ∉ X i := by
+      specialize h (by simp) (by simp) hij
+      simp[Function.onFun,disjoint_iff] at h
+      contrapose! h
+      use f j;simp[h]
+    contradiction
 
 /-- Exercise 8.4.2.  The spirit of the question here is to establish this result directly
 from {name}`exists_set_singleton_intersect`, avoiding previous results that relied more explicitly
 on the axiom of choice. -/
 theorem axiom_of_choice_from_exists_set_singleton_intersect {I: Type} {X: I → Type} (h : ∀ i, Nonempty (X i)) :
   Nonempty (∀ i, X i) := by
-  sorry
+    set X' : I → Set (Σ j, X j) := fun i ↦ {p | p.1 = i }
+    have hX' : Set.univ.PairwiseDisjoint X' := by
+      intro i hi j hj hij
+      simp[Disjoint]
+      intro S hSi hSj
+      by_contra! hne
+      choose s hs using hne
+      specialize hSi hs
+      specialize hSj hs
+      simp[X'] at hSi hSj
+      simp_all
+      
+    have hnon : ∀ i, Nonempty (X' i) := by
+      peel h with i  hXi
+      set x := hXi.some
+      use ⟨i,x⟩ 
+      simp[X']
+
+    obtain ⟨Y, hY⟩ :=  exists_set_singleton_intersect hX' hnon
+    simp only [Nat.card_eq_one_iff_exists] at hY
+    set f : ∀ i, X i := fun i ↦
+      let p := (hY i).choose
+      have hp : p.1.1 = i := p.2.2
+      hp ▸ p.1.2
+    exact ⟨f⟩
+
 
 /-- Exercise 8.4.3 -/
 theorem Function.Injective.inv_surjective {A B:Type} {g: B → A} (hg: Function.Surjective g) :
   ∃ f : A → B, Function.Injective f ∧ Function.RightInverse f g := by
-  sorry
+    set P : A → B → Prop := fun a b ↦ g b = a
+    have hP : ∀ a, ∃ b, P a b := by
+      simp[P];apply hg
+    obtain ⟨f,hf⟩ := exists_function hP 
+    use f; constructor
+    . intro a1 a2 heq
+      have ha1 := hf a1;simp[P] at ha1
+      have ha2 := hf a2;simp[P] at ha2
+      rw[heq,ha2] at ha1
+      symm;assumption
+    . intro a
+      specialize hf a
+      simpa [P] using hf
 
 /-- Exercise 8.4.3.  The spirit of the question here is to establish this result directly
 from {name}`Function.Injective.inv_surjective`, avoiding previous results that relied more explicitly
 on the axiom of choice. -/
 theorem axiom_of_choice_from_function_injective_inv_surjective {I: Type} {X: I → Type} (h : ∀ i, Nonempty (X i)) :
   Nonempty (∀ i, X i) := by
-  sorry
+  have hg : Function.Surjective (Sigma.fst : (Σ j, X j) → I) := by
+    intro i
+    obtain ⟨x⟩ := h i
+    exact ⟨⟨i, x⟩, rfl⟩
+  obtain ⟨f, _, hf_inv⟩ := Function.Injective.inv_surjective hg
+  exact ⟨fun i ↦ hf_inv i ▸ (f i).2⟩
 
 end Chapter8
