@@ -318,123 +318,261 @@ theorem IsMin.iff_lowerbound' {X:Type} [PartialOrder X] {Y: Set X} (hY: IsTotal 
 
 /-- Exercise 8.5.11 -/
 example {X:Type} [PartialOrder X] {Y Y':Set X} (hY: IsTotal Y) (hY': IsTotal Y') (hY_well: WellFoundedLT Y) (hY'_well: WellFoundedLT Y') (hYY': IsTotal (Y ∪ Y': Set X)) : WellFoundedLT (Y ∪ Y': Set X) := by
-  sorry
+  rw [WellFoundedLT.iff' hYY']
+  rw [WellFoundedLT.iff' hY] at hY_well
+  rw [WellFoundedLT.iff' hY'] at hY'_well
+  intro A hA
+  let AY  : Set Y  := {y | ⟨y.val, Or.inl y.property⟩ ∈ A}
+  let AY' : Set Y' := {y | ⟨y.val, Or.inr y.property⟩ ∈ A}
+  have le_of_isMin {Z : Set X} (hZ : IsTotal Z) {B : Set Z} {m : B} (hm : IsMin m) :
+      ∀ b ∈ B, m.val.val ≤ b.val := by
+    intro b hb
+    rcases hZ m.val b with hmb | hbm
+    · exact hmb
+    · exact hm (b := ⟨b, hb⟩) hbm
+  by_cases hAY : AY.Nonempty
+  · obtain ⟨⟨m₁, hm₁_mem⟩, hm₁_min⟩ := hY_well AY hAY
+    by_cases hAY' : AY'.Nonempty
+    · 
+      obtain ⟨⟨m₂, hm₂_mem⟩, hm₂_min⟩ := hY'_well AY' hAY'
+      rcases hYY' ⟨m₁.val, Or.inl m₁.property⟩ ⟨m₂.val, Or.inr m₂.property⟩ with h12 | h21
+      · refine ⟨⟨⟨m₁.val, Or.inl m₁.property⟩, hm₁_mem⟩, ?_⟩
+        intro ⟨b, hbA⟩ _
+        rcases b.property with hbY | hbY'
+        · exact le_of_isMin hY hm₁_min ⟨b.val, hbY⟩ hbA
+        · exact show m₁.val ≤ b.val from le_trans h12 (le_of_isMin hY' hm₂_min ⟨b.val, hbY'⟩ hbA)
+      · refine ⟨⟨⟨m₂.val, Or.inr m₂.property⟩, hm₂_mem⟩, ?_⟩
+        intro ⟨b, hbA⟩ _
+        rcases b.property with hbY | hbY'
+        · exact show m₂.val ≤ b.val from le_trans h21 (le_of_isMin hY hm₁_min ⟨b.val, hbY⟩ hbA)
+        · exact le_of_isMin hY' hm₂_min ⟨b.val, hbY'⟩ hbA
+    · 
+      refine ⟨⟨⟨m₁.val, Or.inl m₁.property⟩, hm₁_mem⟩, ?_⟩
+      intro ⟨b, hbA⟩ _
+      rcases b.property with hbY | hbY'
+      · exact le_of_isMin hY hm₁_min ⟨b.val, hbY⟩ hbA
+      · exact False.elim (hAY' ⟨⟨b.val, hbY'⟩, hbA⟩)
+  · 
+    have hAY' : AY'.Nonempty := by
+      obtain ⟨a, haA⟩ := hA
+      rcases a.property with haY | haY'
+      · exact False.elim (hAY ⟨⟨a.val, haY⟩, haA⟩)
+      · exact ⟨⟨a.val, haY'⟩, haA⟩
+    obtain ⟨⟨m₂, hm₂_mem⟩, hm₂_min⟩ := hY'_well AY' hAY'
+    refine ⟨⟨⟨m₂.val, Or.inr m₂.property⟩, hm₂_mem⟩, ?_⟩
+    intro ⟨b, hbA⟩ _
+    rcases b.property with hbY | hbY'
+    · exact False.elim (hAY ⟨⟨b.val, hbY⟩, hbA⟩)
+    · exact le_of_isMin hY' hm₂_min ⟨b.val, hbY'⟩ hbA
 
--- /-- Lemma 8.5.14 -/
--- theorem WellFoundedLT.partialOrder {X:Type} [PartialOrder X] (x₀ : X) : ∃ Y : Set X, IsTotal Y ∧ WellFoundedLT Y ∧ (∃ hx₀ : x₀ ∈ Y, IsMin (⟨ x₀, hx₀ ⟩: Y)) ∧ ¬ ∃ x, IsStrictUpperBound Y x := by
---   -- This proof is based on the original text with some technical simplifications.
+/-- Lemma 8.5.14 -/
+theorem WellFoundedLT.partialOrder {X:Type} [PartialOrder X] (x₀ : X) : ∃ Y : Set X, IsTotal Y ∧ WellFoundedLT Y ∧ (∃ hx₀ : x₀ ∈ Y, IsMin (⟨ x₀, hx₀ ⟩: Y)) ∧ ¬ ∃ x, IsStrictUpperBound Y x := by
+  -- This proof is based on the original text with some technical simplifications.
 
---   -- The class of well-ordered subsets `Y` of `X` that contain `x₀` as a minimal element is not named in the text,
---   -- but it is convenient to give it a name (`Ω₀`) for the formalization.  Here we use `IsMin.iff_lowerbound` to
---   -- simplify the notion of minimality.
---   let Ω₀ := { Y : Set X | IsTotal Y ∧ WellFoundedLT Y ∧ x₀ ∈ Y ∧ ∀ x ∈ Y, x₀ ≤ x}
---   suffices : ∃ Y ∈ Ω₀, ¬ ∃ x, IsStrictUpperBound Y x
---   . have ⟨ Y, ⟨ hY, hY'⟩, hstrict ⟩ := this; use Y, hY
---     rw [IsMin.iff_lowerbound hY x₀]; tauto
---   by_contra! hs
---   let s : Ω₀ → X := fun Y ↦ (hs Y Y.property).choose
---   replace hs (Y:Ω₀) : IsStrictUpperBound Y (s Y) := (hs Y Y.property).choose_spec
+  -- The class of well-ordered subsets `Y` of `X` that contain `x₀` as a minimal element is not named in the text,
+  -- but it is convenient to give it a name (`Ω₀`) for the formalization.  Here we use `IsMin.iff_lowerbound` to
+  -- simplify the notion of minimality.
+  let Ω₀ := { Y : Set X | IsTotal Y ∧ WellFoundedLT Y ∧ x₀ ∈ Y ∧ ∀ x ∈ Y, x₀ ≤ x}
+  suffices : ∃ Y ∈ Ω₀, ¬ ∃ x, IsStrictUpperBound Y x
+  . have ⟨ Y, ⟨ hY, hY'⟩, hstrict ⟩ := this; use Y,hY
+    rw [IsMin.iff_lowerbound hY x₀]; tauto
+  by_contra! hs
+  let s : Ω₀ → X := fun Y ↦ (hs Y Y.property).choose
+  replace hs (Y:Ω₀) : IsStrictUpperBound Y (s Y) := (hs Y Y.property).choose_spec
 
---   have hpt: {x₀} ∈ Ω₀ := by
---     have htotal : IsTotal ({x₀}: Set X) := by simp [IsTotal]
---     let _lin : LinearOrder ({x₀}: Set X) := LinearOrder.mk htotal
---     simp [Ω₀, htotal]; apply WellFoundedLT.ofFinite
---   let pt : Ω₀ := ⟨ _, hpt ⟩
+  have hpt: {x₀} ∈ Ω₀ := by
+    have htotal : IsTotal ({x₀}: Set X) := by simp [IsTotal]
+    let _lin : LinearOrder ({x₀}: Set X) := LinearOrder.mk htotal
+    simp [Ω₀, htotal]; apply WellFoundedLT.ofFinite
+  let pt : Ω₀ := ⟨ _, hpt ⟩
 
---   -- The operation of sending a set `Y` in `Ω₀` to the smaller set `{y ∈ Y.val | y < x}`, which is also
---   -- in `Ω₀` if `x ∈ Y.val \ {x₀}`, is not named explicitly in the text, but we give it a name `F` for
---   -- the formalization.
---   have hF {Y:Set X} (hY: Y ∈ Ω₀) {x:X} (hxy : x ∈ Y \ {x₀}) : {y ∈ Y | y < x} ∈ Ω₀ := by
---     simp [Ω₀, IsTotal] at hY ⊢; choose _ hmin using hY.2.2; simp_all
---     split_ands
---     . convert WellFoundedLT.subset (hwell := hY.2) (B := {y ∈ Y | y < x}) _ _
---       . intro ⟨ _, _ ⟩ ⟨ _, _ ⟩; simp; solve_by_elim [hY.1]
---       intro _; simp; tauto
---     have := hmin _ hxy.1; contrapose! hxy; order
---   classical
---   let F : Ω₀ → X → Ω₀ := fun Y x ↦ if hxy : x ∈ Y.val \ {x₀} then ⟨ {y ∈ (Y:Set X) | y < x}, hF Y.property hxy ⟩ else pt
---   replace hF {Y : Ω₀} {x : X} (hxy : x ∈ (Y:Set X) \ {x₀}) : F Y x = { y ∈ (Y:Set X) | y < x } := by
---     simp_all [F]
+  -- The operation of sending a set `Y` in `Ω₀` to the smaller set `{y ∈ Y.val | y < x}`, which is also
+  -- in `Ω₀` if `x ∈ Y.val \ {x₀}`, is not named explicitly in the text, but we give it a name `F` for
+  -- the formalization.
+  -- 对所有的y，从x处切开，前半截（不含x）依然在Ω₀ 里面
+  have hF {Y:Set X} (hY: Y ∈ Ω₀) {x:X} (hxy : x ∈ Y \ {x₀}) : {y ∈ Y | y < x} ∈ Ω₀ := by
+    simp [Ω₀, IsTotal] at hY ⊢; choose _ hmin using hY.2.2; simp_all
+    split_ands
+    . convert WellFoundedLT.subset (hwell := hY.2) (B := {y ∈ Y | y < x}) _ _
+      . intro ⟨ _, _ ⟩ ⟨ _, _ ⟩; simp; solve_by_elim [hY.1]
+      intro _; simp; tauto
+    have := hmin _ hxy.1; contrapose! hxy; order
+  classical
+  -- 构造一个函数把Y从x处切开，如果x不在Y里面则直接切到 {x₀}
+  let F : Ω₀ → X → Ω₀ := fun Y x ↦ if hxy : x ∈ Y.val \ {x₀} then ⟨ {y ∈ (Y:Set X) | y < x}, hF Y.property hxy ⟩ else pt
+  replace hF {Y : Ω₀} {x : X} (hxy : x ∈ (Y:Set X) \ {x₀}) : F Y x = { y ∈ (Y:Set X) | y < x } := by
+    simp_all [F]
 
---   -- The set `Ω` captures the notion of a `good set`.
---   set Ω := { Y : Ω₀ | ∀ x ∈ (Y:Set X) \ {x₀}, x = s (F Y x) }
---   have hΩ : pt ∈ Ω := by
---     sorry
+  -- The set `Ω` captures the notion of a `good set`.
+  set Ω := { Y : Ω₀ | ∀ x ∈ (Y:Set X) \ {x₀}, x = s (F Y x) }
+  have hΩ : pt ∈ Ω := by
+    simp[Ω]
+    intro x hx; simp[pt] at hx
+    simp[hx]
+  -- Exercise 8.5.13
+  have ex_8_5_13 {Y Y':Ω} (x:X) (h: x ∈ (Y':Set X) \ Y) : IsStrictUpperBound Y x := by
+    set I := ((Y : Set X) ∩ (Y' : Set X) : Set X)
+    -- 1. 交集 I 属于 Ω₀（全序、良序、以 x₀ 为最小元）
+    have hI₀ : I ∈ Ω₀ := by
+      obtain ⟨hY_tot, hY_well, hY_x₀, hY_min⟩  := Y.val.property
+      have hY'_x₀  := Y'.val.property.out.2.2.1
+      have hIY : I ⊆ Y := Set.inter_subset_left
+      refine ⟨hY_tot.subset hIY,
+        WellFoundedLT.subset hY_tot hIY,
+        ⟨hY_x₀, Y'.val.property.2.2.1⟩,
+        ?_
+      ⟩ 
+      intro x hxI
+      exact hY_min _ (hIY hxI) 
 
---   -- Exercise 8.5.13
---   have ex_8_5_13 {Y Y':Ω} (x:X) (h: x ∈ (Y':Set X) \ Y) : IsStrictUpperBound Y x := by
---     sorry
+    -- 2. 对任意 i ∈ I，Y 和 Y' 在 i 之前的初段完全重合
+    have h_init : ∀ i : I,
+        {y ∈ (Y : Set X) | y ≤ i} = {y' ∈ (Y' : Set X) | y' ≤ i} := by
+      letI : LinearOrder I := LinearOrder.mk hI₀.1
+      haveI : WellFoundedLT I := hI₀.2.1
+      apply WellFoundedLT.strong_induction
+      intro ⟨n,⟨hnY,hnY'⟩ ⟩ hind
+      -- 假设有一个y， y < n, y 在Y 里不在 Y' 里
+      -- Y是良序的，所以有一个最小的y， 所有比它小的都也在Y' 里
+      -- 我去 只保证了每个都是s，s一定存在
+      by_cases! hn₀ : n = x₀
+      . simp[hn₀]
+        have h_sing {Y : Ω} : {y:X | y ∈ (Y:Set X) ∧ y ≤ x₀} = {x₀} := by
+          obtain ⟨hY₀, hYMin⟩ := Y.val.property.2.2 
+          rw[Set.eq_singleton_iff_unique_mem]
+          constructor
+          . simpa
+          simp;peel hYMin with x hxY hx₀ 
+          grind
+        simp[h_sing]
+      simp
+      observe hnY : n ∈ (Y:Set X) \ {x₀} 
+      observe hnY' : n ∈ (Y':Set X) \ {x₀} 
+      set S := (F Y n : Set X) with hS
+      simp[hF hnY] at hS
+      set S' := (F Y' n : Set X) with hS'
+      simp[hF hnY'] at hS'
+      sorry
+    -- 3. 对称引理：若 B \ A 非空，则其最小元 d 恰好等于 s (A ∩ B)
+    have h_diff_min {A B : Ω} (hAB : ((B : Set X) \ (A : Set X)).Nonempty)
+        (hI_AB : ((A : Set X) ∩ (B : Set X)) ∈ Ω₀)
+        (h_init_AB : ∀ i : ((A : Set X) ∩ (B : Set X) : Set X),
+          {y ∈ (A : Set X) | y ≤ i} = {y' ∈ (B : Set X) | y' ≤ i}) :
+        ∃ d ∈ (B : Set X) \ (A : Set X),
+          (∀ y ∈ (B : Set X) \ (A : Set X), d ≤ y) ∧ s ⟨_, hI_AB⟩ = d := by
+      set DAB : Set X := (B : Set X) \ (A : Set X)
+      have hD_min : ∃ d ∈ DAB, ∀ y ∈ DAB, d ≤ y := by
+        have hD_tot : IsTotal DAB := B.val.property.1.subset Set.diff_subset
+        have hD_well : WellFoundedLT DAB :=
+          WellFoundedLT.subset (hwell := B.val.property.2.1) B.val.property.1 Set.diff_subset
+        rw [← IsMin.iff_lowerbound' hD_tot]
+        rw [WellFoundedLT.iff' hD_tot] at hD_well
+        obtain ⟨x₀', hx₀'⟩ := hAB
+        obtain ⟨⟨d, _⟩, hd⟩ := hD_well Set.univ ⟨⟨x₀', hx₀'⟩, trivial⟩
+        exact ⟨d, fun b hb => hd (b := ⟨b, trivial⟩) hb⟩
+      obtain ⟨d, hd_mem, hd⟩ := hD_min
+      refine ⟨d, hd_mem, hd, ?_⟩
 
---   have : IsTotal Ω := by
---     unfold IsTotal; by_contra!; obtain ⟨ ⟨ ⟨ Y, hY1 ⟩, hY2 ⟩, ⟨ ⟨ Y', hY'1⟩, hY'2 ⟩, h1, h2 ⟩ := this
---     simp_all [Set.not_subset]
---     choose x₁ hx₁ hx₁' using h1; choose x₂ hx₂ hx₂' using h2
---     observe h1 : IsStrictUpperBound Y x₂
---     observe h2 : IsStrictUpperBound Y' x₁
---     simp [IsStrictUpperBound.iff] at h1 h2
---     specialize h1 _ hx₁; specialize h2 _ hx₂; order
---   set Y_infty : Set X := ⋃ Y:Ω, Y
---   have hmem : x₀ ∈ Y_infty := by simp [Y_infty]; use pt; grind
---   have hmin {x:X} (hx: x ∈ Y_infty) : x₀ ≤ x := by
---     sorry
---   have htotal : IsTotal Y_infty := by
---     intro ⟨ x, hx ⟩ ⟨ x', hx'⟩; simp [Y_infty] at hx hx'
---     obtain ⟨ Y, ⟨ hYΩ₀, hYΩ ⟩, hxY ⟩ := hx; obtain ⟨ Y', ⟨ hY'Ω₀, hY'Ω ⟩, hxY' ⟩ := hx'
---     specialize this ⟨ _, hYΩ ⟩ ⟨ _, hY'Ω ⟩; simp [Ω₀] at this ⊢ hYΩ₀ hY'Ω₀
---     obtain this | this := this
---     . replace hY'Ω₀ := hY'Ω₀.1 ⟨ _, this hxY ⟩ ⟨ _, hxY' ⟩; simpa using hY'Ω₀
---     replace hYΩ₀ := hYΩ₀.1 ⟨ _, hxY ⟩ ⟨ _, this hxY' ⟩; simpa using hYΩ₀
---   have hwell : WellFoundedLT Y_infty := by
---     rw [iff' htotal]; intro A ⟨ ⟨a, ha⟩, haA ⟩
---     simp [Y_infty] at ha; obtain ⟨ Y, ⟨hYΩ₀, hYΩ⟩, haY ⟩ := ha
---     simp [Ω₀, iff' hYΩ₀.1] at hYΩ₀
---     choose b hb hbY hbmin using hYΩ₀.2.1 {x:Y | ∃ x':A, (x:X) = x'} (by use ⟨ _, haY ⟩; simp [ha, haA])
---     simp at hbY; choose hbY_infty hbA using hbY
---     rw [IsMin.iff_lowerbound' (IsTotal.subtype htotal)]
---     use ⟨ _, hbY_infty ⟩, hbA; intro ⟨ x, hx ⟩ hxA
---     simp [Y_infty] at hx ⊢; obtain ⟨ Y', ⟨ hY'Ω₀, hY'Ω ⟩, hxY' ⟩ := hx
---     sorry
---   have hY_inftyΩ₀ : Y_infty ∈ Ω₀ := by
---     sorry
---   set sY_infty : X := s ⟨ _, hY_inftyΩ₀ ⟩
---   have hYs_total : IsTotal (Y_infty ∪ {sY_infty} : Set X) := by
---     sorry
---   have hYs_well : WellFoundedLT (Y_infty ∪ {sY_infty} : Set X) := by
---     sorry
---   have hYs_mem : x₀ ∈ Y_infty ∪ {sY_infty} := by sorry
---   have hYs_min : ∀ x ∈ Y_infty ∪ {sY_infty}, x₀ ≤ x := by sorry
---   have hYs_Ω₀ : (Y_infty ∪ {sY_infty}) ∈ Ω₀ := by
---     simpa [-Set.union_singleton, Ω₀, hYs_total, hYs_well, hYs_mem]
---   specialize hs ⟨ _, hY_inftyΩ₀ ⟩
---   simp [IsStrictUpperBound.iff] at hs
---   have hYs_Ω : ⟨ _, hYs_Ω₀ ⟩ ∈ Ω := by
---     simp [Ω, -Set.mem_insert_iff, -and_imp]
---     intro x hx hxx₀
---     rcases hx with rfl | hx
---     . unfold sY_infty; congr 1
---       symm; apply Subtype.val_injective; convert hF _
---       . ext; simp; constructor
---         . grind
---         rintro ⟨ _ | _, _ ⟩
---         . order
---         assumption
---       simp; specialize hs (y := x₀) (by simp [hmem]); order
---     have hx' := hx; simp [Y_infty] at hx'; obtain ⟨ Y, ⟨hYΩ₀, hYΩ⟩, hxY ⟩ := hx'
---     have hYΩ' := hYΩ; simp [Ω] at hYΩ
---     convert hYΩ _ hxY hxx₀ using 2
---     apply Subtype.val_injective
---     rw [hF, hF]
---     . ext y; simp [Y_infty]; intro hyx; constructor
---       . rintro (rfl | ⟨ Y', ⟨hY'Ω₀, hY'Ω⟩, hyY' ⟩)
---         . specialize hs _ hx; order
---         by_contra!
---         specialize ex_8_5_13 (Y := ⟨_, hYΩ'⟩) (Y' := ⟨_, hY'Ω⟩) y (by grind)
---         rw [IsStrictUpperBound.iff] at ex_8_5_13
---         specialize ex_8_5_13 x (by simp [hxY]); order
---       grind
---     all_goals simp [hxY, hx, hxx₀]
---   have hs_mem : sY_infty ∈ Y_infty := Set.mem_iUnion_of_mem ⟨ _, hYs_Ω ⟩ (by simp)
---   specialize hs _ hs_mem; order
+      -- 只需证 s ⟨A ∩ B, hI_AB⟩ = d（思路：先证 F B d = A ∩ B）
+      sorry
+    -- 4. 对 (Y, Y') 应用对称引理，得到 D = Y' \ Y 的最小元 d = s I
+    obtain ⟨d, hd_mem, hd, hsId⟩ := h_diff_min ⟨x, h⟩ hI₀ h_init
+    have hId : ∀ i ∈ I, i < d := by
+      rw [← hsId, ← IsStrictUpperBound.iff]; exact hs ⟨I, hI₀⟩
+    -- 5. 主体证明：只需证 Y \ Y' 为空
+    simp [IsStrictUpperBound, IsUpperBound]
+    refine ⟨?_, h.2⟩
+    suffices hD' : (Y : Set X) \ (Y' : Set X) = ∅ by
+      intro y hy
+      have hyI : y ∈ I := ⟨hy, by
+        by_contra hy'
+        exact Set.eq_empty_iff_forall_notMem.mp hD' y ⟨hy, hy'⟩⟩
+      exact le_trans (le_of_lt (hId y hyI)) (hd x h)
+    -- 反证：若 Y \ Y' 也非空，对 (Y', Y) 再用一次对称引理得 d' = s I = d，矛盾
+    by_contra! hD'
+    have hI'₀ : ((Y' : Set X) ∩ (Y : Set X)) ∈ Ω₀ := by rwa [Set.inter_comm]
+    have h_init' : ∀ i : ((Y' : Set X) ∩ (Y : Set X) : Set X),
+        {y ∈ (Y' : Set X) | y ≤ i} = {y' ∈ (Y : Set X) | y' ≤ i} := by
+      intro ⟨i, hi⟩
+      exact (h_init ⟨i, hi.symm⟩).symm
+    obtain ⟨d', hd'_mem, _, hsId'⟩ := h_diff_min hD' hI'₀ h_init'
+    have hdd' : d = d' := by
+      rw [← hsId, ← hsId']
+      congr 1
+      exact Subtype.ext (Set.inter_comm _ _)
+    exact hd_mem.2 (hdd' ▸ hd'_mem.1)
+
+
+  have : IsTotal Ω := by
+    unfold IsTotal; by_contra!; obtain ⟨ ⟨ ⟨ Y, hY1 ⟩, hY2 ⟩, ⟨ ⟨ Y', hY'1⟩, hY'2 ⟩, h1, h2 ⟩ := this
+    simp_all [Set.not_subset]
+    choose x₁ hx₁ hx₁' using h1; choose x₂ hx₂ hx₂' using h2
+    observe h1 : IsStrictUpperBound Y x₂
+    observe h2 : IsStrictUpperBound Y' x₁
+    simp [IsStrictUpperBound.iff] at h1 h2
+    specialize h1 _ hx₁; specialize h2 _ hx₂; order
+  set Y_infty : Set X := ⋃ Y:Ω, Y
+  have hmem : x₀ ∈ Y_infty := by simp [Y_infty]; use pt; grind
+  have hmin {x:X} (hx: x ∈ Y_infty) : x₀ ≤ x := by
+    sorry
+  have htotal : IsTotal Y_infty := by
+    intro ⟨ x, hx ⟩ ⟨ x', hx'⟩; simp [Y_infty] at hx hx'
+    obtain ⟨ Y, ⟨ hYΩ₀, hYΩ ⟩, hxY ⟩ := hx; obtain ⟨ Y', ⟨ hY'Ω₀, hY'Ω ⟩, hxY' ⟩ := hx'
+    specialize this ⟨ _, hYΩ ⟩ ⟨ _, hY'Ω ⟩; simp [Ω₀] at this ⊢ hYΩ₀ hY'Ω₀
+    obtain this | this := this
+    . replace hY'Ω₀ := hY'Ω₀.1 ⟨ _, this hxY ⟩ ⟨ _, hxY' ⟩; simpa using hY'Ω₀
+    replace hYΩ₀ := hYΩ₀.1 ⟨ _, hxY ⟩ ⟨ _, this hxY' ⟩; simpa using hYΩ₀
+  have hwell : WellFoundedLT Y_infty := by
+    rw [iff' htotal]; intro A ⟨ ⟨a, ha⟩, haA ⟩
+    simp [Y_infty] at ha; obtain ⟨ Y, ⟨hYΩ₀, hYΩ⟩, haY ⟩ := ha
+    simp [Ω₀, iff' hYΩ₀.1] at hYΩ₀
+    choose b hb hbY hbmin using hYΩ₀.2.1 {x:Y | ∃ x':A, (x:X) = x'} (by use ⟨ _, haY ⟩; simp [ha, haA])
+    simp at hbY; choose hbY_infty hbA using hbY
+    rw [IsMin.iff_lowerbound' (IsTotal.subtype htotal)]
+    use ⟨ _, hbY_infty ⟩, hbA; intro ⟨ x, hx ⟩ hxA
+    simp [Y_infty] at hx ⊢; obtain ⟨ Y', ⟨ hY'Ω₀, hY'Ω ⟩, hxY' ⟩ := hx
+    sorry
+  have hY_inftyΩ₀ : Y_infty ∈ Ω₀ := by
+    sorry
+  set sY_infty : X := s ⟨ _, hY_inftyΩ₀ ⟩
+  have hYs_total : IsTotal (Y_infty ∪ {sY_infty} : Set X) := by
+    sorry
+  have hYs_well : WellFoundedLT (Y_infty ∪ {sY_infty} : Set X) := by
+    sorry
+  have hYs_mem : x₀ ∈ Y_infty ∪ {sY_infty} := by sorry
+  have hYs_min : ∀ x ∈ Y_infty ∪ {sY_infty}, x₀ ≤ x := by sorry
+  have hYs_Ω₀ : (Y_infty ∪ {sY_infty}) ∈ Ω₀ := by
+    simpa [-Set.union_singleton, Ω₀, hYs_total, hYs_well, hYs_mem]
+  specialize hs ⟨ _, hY_inftyΩ₀ ⟩
+  simp [IsStrictUpperBound.iff] at hs
+  have hYs_Ω : ⟨ _, hYs_Ω₀ ⟩ ∈ Ω := by
+    simp [Ω, -Set.mem_insert_iff, -and_imp]
+    intro x hx hxx₀
+    rcases hx with rfl | hx
+    . unfold sY_infty; congr 1
+      symm; apply Subtype.val_injective; convert hF _
+      . ext; simp; constructor
+        . grind
+        rintro ⟨ _ | _, _ ⟩
+        . order
+        assumption
+      simp; specialize hs (y := x₀) (by simp [hmem]); order
+    have hx' := hx; simp [Y_infty] at hx'; obtain ⟨ Y, ⟨hYΩ₀, hYΩ⟩, hxY ⟩ := hx'
+    have hYΩ' := hYΩ; simp [Ω] at hYΩ
+    convert hYΩ _ hxY hxx₀ using 2
+    apply Subtype.val_injective
+    rw [hF, hF]
+    . ext y; simp [Y_infty]; intro hyx; constructor
+      . rintro (rfl | ⟨ Y', ⟨hY'Ω₀, hY'Ω⟩, hyY' ⟩)
+        . specialize hs _ hx; order
+        by_contra!
+        specialize ex_8_5_13 (Y := ⟨_, hYΩ'⟩) (Y' := ⟨_, hY'Ω⟩) y (by grind)
+        rw [IsStrictUpperBound.iff] at ex_8_5_13
+        specialize ex_8_5_13 x (by simp [hxY]); order
+      grind
+    all_goals simp [hxY, hx, hxx₀]
+  have hs_mem : sY_infty ∈ Y_infty := Set.mem_iUnion_of_mem ⟨ _, hYs_Ω ⟩ (by simp)
+  specialize hs _ hs_mem; order
 
 
 -- /-- Lemma 8.5.15 (Zorn's lemma) / Exercise 8.5.14 -/
