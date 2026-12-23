@@ -617,7 +617,9 @@ theorem WellFoundedLT.partialOrder {X:Type} [PartialOrder X] (x₀ : X) : ∃ Y 
   set Y_infty : Set X := ⋃ Y:Ω, Y
   have hmem : x₀ ∈ Y_infty := by simp [Y_infty]; use pt; grind
   have hmin {x:X} (hx: x ∈ Y_infty) : x₀ ≤ x := by
-    sorry
+    rw[Set.mem_iUnion] at hx
+    choose Y hY using hx
+    exact Y.val.property.2.2.2 x hY
   have htotal : IsTotal Y_infty := by
     intro ⟨ x, hx ⟩ ⟨ x', hx'⟩; simp [Y_infty] at hx hx'
     obtain ⟨ Y, ⟨ hYΩ₀, hYΩ ⟩, hxY ⟩ := hx; obtain ⟨ Y', ⟨ hY'Ω₀, hY'Ω ⟩, hxY' ⟩ := hx'
@@ -634,16 +636,68 @@ theorem WellFoundedLT.partialOrder {X:Type} [PartialOrder X] (x₀ : X) : ∃ Y 
     rw [IsMin.iff_lowerbound' (IsTotal.subtype htotal)]
     use ⟨ _, hbY_infty ⟩, hbA; intro ⟨ x, hx ⟩ hxA
     simp [Y_infty] at hx ⊢; obtain ⟨ Y', ⟨ hY'Ω₀, hY'Ω ⟩, hxY' ⟩ := hx
-    sorry
+    by_cases hxY : x ∈ Y
+    · rcases hYΩ₀.1 ⟨b, hb⟩ ⟨x, hxY⟩ with hbx | hxb
+      · exact hbx
+      · exact hbmin (b := ⟨⟨x, hxY⟩, ⟨⟨⟨x, hx⟩, hxA⟩, rfl⟩⟩) hxb
+    · have hsub : IsStrictUpperBound Y x :=
+        ex_8_5_13 (Y := ⟨⟨Y, _⟩, hYΩ⟩) (Y' := ⟨⟨Y', hY'Ω₀⟩, hY'Ω⟩) x ⟨hxY', hxY⟩
+      exact hsub.1 b hb
   have hY_inftyΩ₀ : Y_infty ∈ Ω₀ := by
-    sorry
+    refine ⟨htotal,hwell,hmem,?_⟩ 
+    intro x hx
+    exact hmin hx
   set sY_infty : X := s ⟨ _, hY_inftyΩ₀ ⟩
   have hYs_total : IsTotal (Y_infty ∪ {sY_infty} : Set X) := by
-    sorry
+    intro ⟨y1,hy1⟩ ⟨y2, hy2⟩    
+    have hs_total := (hs ⟨_, hY_inftyΩ₀⟩ ).1
+    obtain (hy1|hy1) := hy1 <;>
+    obtain (hy2|hy2) := hy2
+    . have := htotal ⟨y1,hy1⟩ ⟨y2,hy2⟩; simpa
+    . simp at hy2
+      left;simp[hy2]
+      exact hs_total y1 hy1 
+    . simp at hy1
+      right; simp[hy1]
+      exact hs_total y2 hy2
+    simp at hy1 hy2
+    simp [hy1,hy2]
   have hYs_well : WellFoundedLT (Y_infty ∪ {sY_infty} : Set X) := by
-    sorry
-  have hYs_mem : x₀ ∈ Y_infty ∪ {sY_infty} := by sorry
-  have hYs_min : ∀ x ∈ Y_infty ∪ {sY_infty}, x₀ ≤ x := by sorry
+    rw [iff' hYs_total]
+    intro A hA
+    let A' : Set Y_infty := {y | ⟨y.val, Or.inl y.property⟩ ∈ A}
+    rw [IsMin.iff_lowerbound' (IsTotal.subtype hYs_total)]
+    by_cases hA' : A'.Nonempty
+    · have hwell' := (iff' htotal).mp hwell
+      obtain ⟨⟨y, hyA⟩, hymin⟩ := hwell' A' hA'
+      refine ⟨⟨y.val, Or.inl y.property⟩, hyA, ?_⟩
+      intro ⟨z, hz⟩ hzA
+      rcases hz with hzY | rfl
+      · rcases htotal y ⟨z, hzY⟩ with hyz | hzy
+        · exact hyz
+        · exact hymin (b := ⟨⟨z, hzY⟩, hzA⟩) hzy
+      · exact (hs ⟨_, hY_inftyΩ₀⟩).1 y.val y.property
+    · -- 边界情况：A' 为空，说明 A 中只含 sY_infty，它本身就是最小元
+      obtain ⟨⟨a, ha⟩, haA⟩ := hA
+      have ha_eq : a = sY_infty := by
+        rcases ha with haY | rfl
+        · exact False.elim (hA' ⟨⟨a, haY⟩, haA⟩)
+        · rfl
+      subst ha_eq
+      refine ⟨⟨sY_infty, Or.inr rfl⟩, haA, ?_⟩
+      intro ⟨z, hz⟩ hzA
+      rcases hz with hzY | rfl
+      · exact False.elim (hA' ⟨⟨z, hzY⟩, hzA⟩)
+      · exact le_rfl
+  have hYs_mem : x₀ ∈ Y_infty ∪ {sY_infty} := by
+    left; exact hmem
+
+  have hYs_min : ∀ x ∈ Y_infty ∪ {sY_infty}, x₀ ≤ x := by
+    intro x hx
+    obtain (hx|hx) := hx
+    . exact hmin hx
+    simp at hx;rw[hx]
+    exact (hs ⟨_, hY_inftyΩ₀⟩).1 x₀ hmem
   have hYs_Ω₀ : (Y_infty ∪ {sY_infty}) ∈ Ω₀ := by
     simpa [-Set.union_singleton, Ω₀, hYs_total, hYs_well, hYs_mem]
   specialize hs ⟨ _, hY_inftyΩ₀ ⟩
