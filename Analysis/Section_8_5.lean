@@ -411,19 +411,29 @@ theorem WellFoundedLT.partialOrder {X:Type} [PartialOrder X] (x₀ : X) : ∃ Y 
     simp[hx]
   -- Exercise 8.5.13
   have ex_8_5_13 {Y Y':Ω} (x:X) (h: x ∈ (Y':Set X) \ Y) : IsStrictUpperBound Y x := by
+    obtain ⟨hY_tot, hY_well, hY_x₀, hY_min⟩ := Y.val.property
     set I := ((Y : Set X) ∩ (Y' : Set X) : Set X)
+    -- 辅助引理：良序集 Z ∈ Ω 的任意非空子集 D 都有最小元
+    have exists_min {Z : Ω} {D : Set X} (hDZ : D ⊆ Z) (hD : D.Nonempty) :
+        ∃ d ∈ D, ∀ y ∈ D, d ≤ y := by
+      have hD_tot : IsTotal D := Z.val.property.1.subset hDZ
+      have hD_well : WellFoundedLT D :=
+        WellFoundedLT.subset (hwell := Z.val.property.2.1) Z.val.property.1 hDZ
+      rw [← IsMin.iff_lowerbound' hD_tot]
+      rw [WellFoundedLT.iff' hD_tot] at hD_well
+      obtain ⟨a, ha⟩ := hD
+      obtain ⟨⟨d, _⟩, hd⟩ := hD_well Set.univ ⟨⟨a, ha⟩, trivial⟩
+      exact ⟨d, fun b hb => hd (b := ⟨b, trivial⟩) hb⟩
+
     -- 1. 交集 I 属于 Ω₀（全序、良序、以 x₀ 为最小元）
     have hI₀ : I ∈ Ω₀ := by
-      obtain ⟨hY_tot, hY_well, hY_x₀, hY_min⟩  := Y.val.property
-      have hY'_x₀  := Y'.val.property.out.2.2.1
       have hIY : I ⊆ Y := Set.inter_subset_left
       refine ⟨hY_tot.subset hIY,
         WellFoundedLT.subset hY_tot hIY,
         ⟨hY_x₀, Y'.val.property.2.2.1⟩,
-        ?_
-      ⟩ 
-      intro x hxI
-      exact hY_min _ (hIY hxI) 
+        ?_⟩
+      intro z hzI
+      exact hY_min _ (hIY hzI)
 
     -- 2. 对任意 i ∈ I，Y 和 Y' 在 i 之前的初段完全重合
     have h_init : ∀ i : I,
@@ -431,28 +441,109 @@ theorem WellFoundedLT.partialOrder {X:Type} [PartialOrder X] (x₀ : X) : ∃ Y 
       letI : LinearOrder I := LinearOrder.mk hI₀.1
       haveI : WellFoundedLT I := hI₀.2.1
       apply WellFoundedLT.strong_induction
-      intro ⟨n,⟨hnY,hnY'⟩ ⟩ hind
-      -- 假设有一个y， y < n, y 在Y 里不在 Y' 里
-      -- Y是良序的，所以有一个最小的y， 所有比它小的都也在Y' 里
-      -- 我去 只保证了每个都是s，s一定存在
-      by_cases! hn₀ : n = x₀
-      . simp[hn₀]
-        have h_sing {Y : Ω} : {y:X | y ∈ (Y:Set X) ∧ y ≤ x₀} = {x₀} := by
-          obtain ⟨hY₀, hYMin⟩ := Y.val.property.2.2 
-          rw[Set.eq_singleton_iff_unique_mem]
+      intro ⟨n, ⟨hnY, hnY'⟩⟩ hind
+      -- 基本情形：n = x₀
+      by_cases hn₀ : n = x₀
+      · simp only [hn₀]
+        have h_sing {Z : Ω} : {y : X | y ∈ (Z : Set X) ∧ y ≤ x₀} = {x₀} := by
+          obtain ⟨hZ₀, hZmin⟩ := Z.val.property.2.2
+          ext y; simp only [Set.mem_setOf_eq, Set.mem_singleton_iff]
+          exact ⟨fun ⟨hyZ, hy⟩ => le_antisymm hy (hZmin y hyZ), fun h => h.symm ▸ ⟨hZ₀, le_rfl⟩⟩
+        exact h_sing.trans h_sing.symm
+      -- 归纳情形：n ≠ x₀，只需证严格初段 A = A'
+      set A  : Set X := {y ∈ (Y : Set X)  | y < n}
+      set A' : Set X := {y ∈ (Y' : Set X) | y < n}
+      suffices hAA' : A = A' by
+        ext y; simp only [Set.mem_setOf_eq]
+        constructor <;> intro ⟨hy, hyn⟩
+        · rcases hyn.eq_or_lt with rfl | hlt
+          · exact ⟨hnY', le_rfl⟩
+          · have : y ∈ A' := hAA' ▸ ⟨hy, hlt⟩
+            exact ⟨this.1, le_of_lt this.2⟩
+        · rcases hyn.eq_or_lt with rfl | hlt
+          · exact ⟨hnY, le_rfl⟩
+          · have : y ∈ A := hAA'.symm ▸ ⟨hy, hlt⟩
+            exact ⟨this.1, le_of_lt this.2⟩
+      set S : Set X := A ∩ A'
+      have hS₀ : S ∈ Ω₀ := by
+        have hSY : S ⊆ Y := fun _ hz => hz.1.1
+        have hx₀S : x₀ ∈ S := by
+          have hx₀_lt : x₀ < n := lt_of_le_of_ne (hY_min n hnY) (Ne.symm hn₀)
+          exact ⟨⟨hY_x₀, hx₀_lt⟩, ⟨Y'.val.property.2.2.1, hx₀_lt⟩⟩
+        exact ⟨hY_tot.subset hSY, WellFoundedLT.subset hY_tot hSY, hx₀S, fun z hz => hY_min z (hSY hz)⟩
+      -- 对称引理 A：若 {y ∈ U | y < n} \ {y ∈ V | y < n} 非空，其最小元 d 满足 d = s S
+      have h_diff_eq_s {U V : Ω}
+          (hS_eq : S = {y ∈ (U : Set X) | y < n} ∩ {y ∈ (V : Set X) | y < n})
+          (hind_UV : ∀ y, y ∈ (U : Set X) → y ∈ (V : Set X) → y < n →
+            {z ∈ (U : Set X) | z ≤ y} = {z ∈ (V : Set X) | z ≤ y})
+          (hne : ({y ∈ (U : Set X) | y < n} \ {y ∈ (V : Set X) | y < n}).Nonempty) :
+          ∃ d ∈ {y ∈ (U : Set X) | y < n} \ {y ∈ (V : Set X) | y < n}, d = s ⟨S, hS₀⟩ := by
+        set D : Set X := {y ∈ (U : Set X) | y < n} \ {y ∈ (V : Set X) | y < n}
+        have hDU : D ⊆ U := fun _ hz => hz.1.1
+        obtain ⟨d, hd_mem, hd⟩ := exists_min hDU hne
+        have hdU : d ∈ (U : Set X) := hDU hd_mem
+        have hdV : d ∉ (V : Set X) := fun h => hd_mem.2 ⟨h, hd_mem.1.2⟩
+        have hd₀ : d ≠ x₀ := fun h => hdV (h ▸ V.val.property.2.2.1)
+        refine ⟨d, hd_mem, ?_⟩
+        -- 只需证 S = F U d，然后用 U ∈ Ω 得 d = s (F U d) = s S
+        have hSF : (⟨S, hS₀⟩ : Ω₀) = F U d := by
+          apply Subtype.ext; dsimp only
+          rw [hF ⟨hdU, hd₀⟩, hS_eq]
+          ext y; simp only [Set.mem_inter_iff, Set.mem_setOf_eq]
           constructor
-          . simpa
-          simp;peel hYMin with x hxY hx₀ 
-          grind
-        simp[h_sing]
-      simp
-      observe hnY : n ∈ (Y:Set X) \ {x₀} 
-      observe hnY' : n ∈ (Y':Set X) \ {x₀} 
-      set S := (F Y n : Set X) with hS
-      simp[hF hnY] at hS
-      set S' := (F Y' n : Set X) with hS'
-      simp[hF hnY'] at hS'
-      sorry
+          · -- S ⊆ F U d：用归纳假设排掉 d ≤ y
+            rintro ⟨⟨hyU, hyn⟩, ⟨hyV, _⟩⟩
+            refine ⟨hyU, ?_⟩
+            letI : LinearOrder (U : Set X) := LinearOrder.mk U.val.property.1
+            by_contra hlt
+            have hdy : d ≤ y := le_of_not_gt (a := (⟨d, hdU⟩ : (U : Set X))) (b := ⟨y, hyU⟩) hlt
+            have heq := hind_UV y hyU hyV hyn
+            have hd_in : d ∈ {z ∈ (V : Set X) | z ≤ y} := heq ▸ ⟨hdU, hdy⟩
+            exact hdV hd_in.1
+          · -- F U d ⊆ S：用 d 在 D 中的最小性推 y ∈ V
+            rintro ⟨hyU, hyd⟩
+            have hyn : y < n := lt_trans hyd hd_mem.1.2
+            have hyV : y ∈ (V : Set X) := by
+              by_contra hyV
+              exact not_le_of_gt hyd (hd y ⟨⟨hyU, hyn⟩, fun h => hyV h.1⟩)
+            exact ⟨⟨hyU, hyn⟩, ⟨hyV, hyn⟩⟩
+        rw [hSF]
+        exact U.property d ⟨hdU, hd₀⟩
+      -- 对称引理 B：如果一边差集非空而另一边为空，则推出 d = n < n，矛盾
+      have h_only_one {U V : Ω} {B B' : Set X}
+          (hB : B = {y ∈ (U : Set X) | y < n}) (hB' : B' = {y ∈ (V : Set X) | y < n})
+          (hnV : n ∈ (V : Set X)) (hB'S : B' = S)
+          (hd : ∃ d ∈ B \ B', d = s ⟨S, hS₀⟩) : False := by
+        obtain ⟨d, hd_mem, hds⟩ := hd
+        have hSF : (⟨S, hS₀⟩ : Ω₀) = F V n := by
+          apply Subtype.ext; dsimp only; rw [← hB'S, hB', hF ⟨hnV, hn₀⟩]
+        rw [hSF, ← V.property n ⟨hnV, hn₀⟩] at hds
+        have hdn : d < n := (hB ▸ hd_mem.1).2
+        exact lt_irrefl n (hds ▸ hdn)
+      -- 拆成四种情况
+      have hind' : ∀ y, y ∈ (Y : Set X) → y ∈ (Y' : Set X) → y < n →
+          {z ∈ (Y : Set X) | z ≤ y} = {z ∈ (Y' : Set X) | z ≤ y} :=
+        fun y hyY hyY' hyn => hind ⟨y, hyY, hyY'⟩ hyn
+      by_cases hAA' : (A \ A').Nonempty <;> by_cases hA'A : (A' \ A).Nonempty
+      · -- 两个差集都非空：d₁ = s S = d₂，矛盾
+        obtain ⟨d₁, hd₁, hfd₁⟩ := h_diff_eq_s rfl hind' hAA'
+        obtain ⟨d₂, hd₂, hfd₂⟩ := h_diff_eq_s (Set.inter_comm _ _)
+          (fun y hyY' hyY hyn => (hind' y hyY hyY' hyn).symm) hA'A
+        rw [← hfd₂] at hfd₁
+        exact False.elim (hd₁.2 (hfd₁ ▸ hd₂.1))
+      · -- 只有 A \ A' 非空
+        rw [Set.not_nonempty_iff_eq_empty, Set.diff_eq_empty] at hA'A
+        exact False.elim (h_only_one rfl rfl hnY' (Set.inter_eq_right.mpr hA'A).symm
+          (h_diff_eq_s rfl hind' hAA'))
+      · -- 只有 A' \ A 非空
+        rw [Set.not_nonempty_iff_eq_empty, Set.diff_eq_empty] at hAA'
+        exact False.elim (h_only_one rfl rfl hnY (Set.inter_eq_left.mpr hAA').symm
+          (h_diff_eq_s (Set.inter_comm _ _)
+            (fun y hyY' hyY hyn => (hind' y hyY hyY' hyn).symm) hA'A))
+      · -- 两个差集都为空：A = A'
+        rw [Set.not_nonempty_iff_eq_empty, Set.diff_eq_empty] at hAA' hA'A
+        exact Set.Subset.antisymm hAA' hA'A
+
     -- 3. 对称引理：若 B \ A 非空，则其最小元 d 恰好等于 s (A ∩ B)
     have h_diff_min {A B : Ω} (hAB : ((B : Set X) \ (A : Set X)).Nonempty)
         (hI_AB : ((A : Set X) ∩ (B : Set X)) ∈ Ω₀)
@@ -460,21 +551,33 @@ theorem WellFoundedLT.partialOrder {X:Type} [PartialOrder X] (x₀ : X) : ∃ Y 
           {y ∈ (A : Set X) | y ≤ i} = {y' ∈ (B : Set X) | y' ≤ i}) :
         ∃ d ∈ (B : Set X) \ (A : Set X),
           (∀ y ∈ (B : Set X) \ (A : Set X), d ≤ y) ∧ s ⟨_, hI_AB⟩ = d := by
-      set DAB : Set X := (B : Set X) \ (A : Set X)
-      have hD_min : ∃ d ∈ DAB, ∀ y ∈ DAB, d ≤ y := by
-        have hD_tot : IsTotal DAB := B.val.property.1.subset Set.diff_subset
-        have hD_well : WellFoundedLT DAB :=
-          WellFoundedLT.subset (hwell := B.val.property.2.1) B.val.property.1 Set.diff_subset
-        rw [← IsMin.iff_lowerbound' hD_tot]
-        rw [WellFoundedLT.iff' hD_tot] at hD_well
-        obtain ⟨x₀', hx₀'⟩ := hAB
-        obtain ⟨⟨d, _⟩, hd⟩ := hD_well Set.univ ⟨⟨x₀', hx₀'⟩, trivial⟩
-        exact ⟨d, fun b hb => hd (b := ⟨b, trivial⟩) hb⟩
-      obtain ⟨d, hd_mem, hd⟩ := hD_min
+      obtain ⟨d, hd_mem, hd⟩ := exists_min Set.diff_subset hAB
       refine ⟨d, hd_mem, hd, ?_⟩
-
       -- 只需证 s ⟨A ∩ B, hI_AB⟩ = d（思路：先证 F B d = A ∩ B）
-      sorry
+      obtain ⟨hdB,hdnA⟩ := hd_mem 
+      have hd₀ : d ∈ (B:Set X) \ {x₀} := by
+        have hA₀ := A.val.property.2.2.1
+        have hd₀ := ne_of_mem_of_not_mem hA₀ hdnA
+        refine ⟨hdB, hd₀.symm⟩
+      suffices hFB : F B d = ⟨(A:Set X) ∩ B, hI_AB⟩  by
+        rw[← hFB];symm;
+        exact B.property _ hd₀ 
+      apply Subtype.ext; dsimp only
+      rw [hF hd₀]
+      ext y; simp only [Set.mem_inter_iff, Set.mem_setOf_eq]
+      constructor
+      . 
+        intro ⟨hyB,hyd⟩; refine ⟨?_,hyB⟩ 
+        by_contra hyA
+        have := hd _ ⟨hyB,hyA⟩ 
+        order
+      intro ⟨hyA,hyB⟩; refine ⟨hyB,?_⟩
+      by_contra hyd
+      letI : LinearOrder (B : Set X) := LinearOrder.mk B.val.property.1
+      have hdy : d ≤ y := le_of_not_gt (a := (⟨d, hdB⟩ : (B : Set X))) (b := ⟨y, hyB⟩) hyd
+      have heq := h_init_AB ⟨y, ⟨hyA,hyB⟩⟩   
+      obtain ⟨hdA,_⟩  : d ∈ {z:X | z ∈ (A:Set X) ∧ z ≤ y} := heq ▸  ⟨hdB, hdy⟩
+      contradiction
     -- 4. 对 (Y, Y') 应用对称引理，得到 D = Y' \ Y 的最小元 d = s I
     obtain ⟨d, hd_mem, hd, hsId⟩ := h_diff_min ⟨x, h⟩ hI₀ h_init
     have hId : ∀ i ∈ I, i < d := by
