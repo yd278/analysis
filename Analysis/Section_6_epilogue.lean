@@ -1,5 +1,6 @@
 import Mathlib.Tactic
 import Mathlib.Topology.MetricSpace.CauSeqFilter
+import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Analysis.Section_6_7
 
 /-!
@@ -95,7 +96,7 @@ theorem Chapter6.Sequence.isBounded_iff_isBounded_range (a:ℕ → ℝ):
 
 theorem Chapter6.Sequence.sup_eq_sSup (a:ℕ → ℝ):
     (a:Sequence).sup = sSup (Set.range (fun n ↦ (a n:EReal))) := by
-      congr!;ext x;simp
+      congr!;simp
       constructor
       . rintro ⟨n,hn,hx⟩ 
         grind
@@ -104,7 +105,7 @@ theorem Chapter6.Sequence.sup_eq_sSup (a:ℕ → ℝ):
 
 theorem Chapter6.Sequence.inf_eq_sInf (a:ℕ → ℝ):
     (a:Sequence).inf = sInf (Set.range (fun n ↦ (a n:EReal))) := by
-      congr!;ext x;simp
+      congr!;simp
       constructor
       . rintro ⟨n,hn,hx⟩ 
         grind

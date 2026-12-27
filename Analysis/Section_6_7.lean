@@ -262,7 +262,7 @@ lemma Sequence.lim_pos_of_bounded_away {a : ℕ → ℝ} (ha: (a:Sequence).Conve
         linarith
       apply lt_of_le_of_ne hnonneg
       have htends := lim_def ha
-      by_contra! hcon
+      by_contra hcon
       rw[← hcon] at htends
       specialize htends (M / 2) (half_pos hM)
       choose N hN hclose using htends; simp at hN; lift N to ℕ using hN
@@ -351,7 +351,7 @@ lemma Real.eq_lim_of_rat_above (x:ℝ) :∃ q: ℕ → ℚ, ((fun n ↦ (q n:ℝ
     have hε : ε > 0 := by
       simp[ε]
       simpa using hpos
-    observe hu : x < x + ε 
+    have hu : x < x + ε := lt_add_of_pos_right x hε 
     choose p hpu hpl using exists_rat_btwn hu
     use p;split_ands
     linarith
@@ -381,7 +381,7 @@ lemma Real.eq_lim_of_rat_below (x:ℝ) :∃ q: ℕ → ℚ, ((fun n ↦ (q n:ℝ
     have hε : ε > 0 := by
       simp[ε]
       simpa using hpos
-    observe hu : x - ε < x
+    have hu : x - ε < x := sub_lt_self x hε
     choose p hpu hpl using exists_rat_btwn hu
     use p;split_ands
     linarith
@@ -484,7 +484,7 @@ theorem Real.ratPow_mono_of_lt_one {x:ℝ} (hx0: 0 < x) (hx: x < 1) {q r:ℝ} : 
 /-- Proposition 6.7.3(f) / Exercise 6.7.1 -/
 theorem Real.ratPow_mul {x y:ℝ} (hx: x > 0) (hy: y > 0) (q:ℝ) : rpow (x*y) q = rpow x q * rpow y q := by
   choose q' hq' using eq_lim_of_rat q
-  observe hxy : x * y > 0
+  have hxy : x * y > 0 := Left.mul_pos hx hy
   rw[rpow_eq_lim_ratPow hx hq', rpow_eq_lim_ratPow hy hq', rpow_eq_lim_ratPow hxy hq']
   have hxconv := ratPow_continuous hx hq'
   have hyconv := ratPow_continuous hy hq'
@@ -502,8 +502,8 @@ theorem Real.ratPow_mul {x y:ℝ} (hx: x > 0) (hy: y > 0) (q:ℝ) : rpow (x*y) q
 theorem Real.ratPow_mono {x y:ℝ} (hx: x > 0) (hy: y > 0) {q:ℝ} (h: q > 0) : x > y ↔ rpow x q > rpow y q := by
   choose q' hq' hqp using eq_lim_of_pos_rat_of_pos h
   constructor <;> intro hgt
-  . observe hr0 : y/x > 0
-    observe hr1 : y/x < 1
+  . have hr0 : y / x > 0 := div_pos hy hx
+    have hr1 : y / x < 1 := (div_lt_one₀ hx).mpr hgt
     set r := y / x
     have hxy : y = r * x:= by
       simp[r]
@@ -516,8 +516,7 @@ theorem Real.ratPow_mono {x y:ℝ} (hx: x > 0) (hy: y > 0) {q:ℝ} (h: q > 0) : 
     simp at hbase
     rw[← hbase]
     rw[← gt_iff_lt]
-    rw[ ratPow_mono_of_lt_one hr0 hr1]
-    assumption
+    rwa [ratPow_mono_of_lt_one hr0 hr1]
   contrapose! hgt with hle
   have hconvx := ratPow_continuous hx hq'
   have hconvy := ratPow_continuous hy hq'
@@ -582,7 +581,10 @@ lemma Sequence.zpow_tendsTo_one_of_tendsTo_one {x:ℕ → ℝ} (z:ℤ) (hxp : �
         norm_cast
         have hmul := tendsTo_mul hind hx
         rw[mul_coe] at hmul
-        convert hmul;simp
+        simp at hmul
+        convert hmul with t
+        exact _root_.pow_succ (x t) k
+
       have hdiv := tendsTo_div hind hx (by simp)
       rw[div_coe] at hdiv
       convert hdiv using 3 with n
@@ -669,19 +671,20 @@ lemma Real.tendsTo_ratPow {x:ℝ} (r:ℚ) {x': ℕ → ℝ} (hx': (x':Sequence).
 
 
 lemma Real.rpow_ratPow {x q:ℝ} {r:ℚ} (hx : x > 0): (rpow x q) ^ (r:ℝ) = rpow x (q * r) := by
-  observe hxq : rpow x q > 0 
+  have hxq : rpow x q > 0 := ratPow_pos hx q 
   choose q' hq' using eq_lim_of_rat q
   have htend := ratPow_tendsto_rpow hx hq'
-  have hpow := tendsTo_ratPow r htend hxq (by intro n; positivity)
+  have hpow := tendsTo_ratPow r htend hxq (by intro n; exact Real.rpow_pos_of_pos hx ↑(q' n))
   by_contra! hcon
-  apply tendsTo_unique _ hcon ⟨hpow, ?_⟩ 
-
+  refine tendsTo_unique _ hcon ⟨hpow, ?_⟩ 
   have hsmul := tendsTo_smul r hq'
-  rw[smul_coe,mul_comm] at hsmul
-  norm_cast at hsmul
-  convert  ratPow_tendsto_rpow hx hsmul using 3 with n
-  rw[← Real.rpow_mul (by linarith),mul_comm]
-  norm_cast
+  simp_rw[smul_coe r,mul_comm _ q, ← (Rat.cast_mul r _)] at hsmul
+  have hpow := ratPow_tendsto_rpow hx hsmul
+  simp_rw[Rat.cast_mul,mul_comm (r:ℝ), Real.rpow_mul (le_of_lt hx) ] at hpow
+  assumption
+
+
+  
 
 lemma Sequence.rat_envelop {x': ℕ → ℝ} (hx' : (x':Sequence).TendsTo 0):
     ∃ r' : ℕ → ℚ,  ((fun n ↦ (r' n:ℝ)):Sequence).TendsTo  0 ∧ ∀ n, r' n ≥ |x' n|:= by
@@ -735,20 +738,22 @@ lemma Real.rpow_tendsTo_one_of_tendsTo_zero {x:ℝ} (hx : x > 0) {r' : ℕ → �
         obtain rfl | hx1 := hx1.eq_or_lt
         . simp[rpow_of_one]
           exact lim_of_const 1
-        observe hx' : x⁻¹ > 0
+        have hx' : x⁻¹ > 0 := Right.inv_pos.mpr hx
         have hx'1 : 1 < x⁻¹ := by rwa[one_lt_inv₀ hx]
         set r'' : ℕ → ℝ := fun n ↦ - (r' n)
         have hr'' : (r'' : Sequence).TendsTo 0 := by
-          convert tendsTo_neg hr
-          simp[r'']; ext n;rfl
-          simp;split_ifs;all_goals
-            linarith
+          have hnr'0 := tendsTo_neg hr
+          simp at hnr'0
+          have hnreq : -(r':Sequence) = r'' := by
+            rw[Sequence.neg_coe]
+          rwa[← hnreq]
         specialize this hx' hr'' hx'1
-        convert this using 3 with n
-        unfold r''
-        set r := r' n
-        rw[ratPow_neg hx' r,ratPow_inv hx]
-        simp
+        have hcongr (n:ℕ) : rpow x (r' n) = rpow x⁻¹ (r'' n) := by
+          simp[r'']
+          rw[ ratPow_neg (inv_pos_of_pos hx) (r' n), ratPow_inv hx]
+          simp
+        simpa[hcongr]
+
       choose q hq hqb using rat_envelop hr
       simp[abs_le] at hqb
       have hupp (n): rpow x (q n:ℝ) ≥ rpow x (r' n) := by
@@ -766,10 +771,10 @@ lemma Real.rpow_tendsTo_one_of_tendsTo_zero {x:ℝ} (hx : x > 0) {r' : ℕ → �
       have huppt := ratPow_tendsto_rpow hx hq
       have hq' := tendsTo_neg hq
       simp[neg_coe] at hq'
-      norm_cast at hq' hlow
+      simp_rw[ ← Rat.cast_neg ] at hq' hlow
       have hlowt := ratPow_tendsto_rpow hx hq'
       simp[rpow_zero hx] at huppt hlowt
-      norm_cast at hlowt
+      simp_rw[ ← Rat.cast_neg ] at hlowt
       set upp :=((fun n ↦ rpow x (q n)):Sequence)
       set low :=((fun n ↦ rpow x (-q n:ℝ)):Sequence)
       set mid :=(( fun n ↦ rpow x (r' n)):Sequence)
@@ -785,7 +790,8 @@ lemma Real.rpow_tendsTo_one_of_tendsTo_zero {x:ℝ} (hx : x > 0) {r' : ℕ → �
       specialize hlow n
       split_ands
       . simp[low,mid]
-        norm_cast
+        rw[← Rat.cast_neg]
+        exact hlow
       . simpa[mid,upp]
       simp[low]
       norm_cast
@@ -799,7 +805,7 @@ lemma Real.rpow_tendsTo_one_of_tendsTo_zero {x:ℝ} (hx : x > 0) {r' : ℕ → �
 lemma Real.tendsTo_rpow {x α:ℝ} (hx: x > 0) {q: ℕ → ℝ}
  (hq: (q:Sequence).TendsTo α) :
     ((fun n ↦ rpow x (q n)):Sequence).TendsTo (rpow x α) := by
-      observe hxa : rpow x α > 0 
+      have hxa : rpow x α > 0 := ratPow_pos hx α 
       have hconst : ((fun (n:ℕ) ↦ rpow x α):Sequence).TendsTo (rpow x α) := lim_of_const _
       suffices hdif : ((fun n ↦ rpow x (q n - α)):Sequence).TendsTo 1 from by
         have hmul := tendsTo_mul hdif hconst
@@ -824,7 +830,7 @@ lemma Real.lim_rpow {x α:ℝ} (hx: x > 0) {q: ℕ → ℝ}
 
 theorem Real.ratPow_ratPow {x:ℝ} (hx: x > 0) (q r:ℝ) : rpow (rpow x q) r = rpow x (q*r) := by
   -- unfold lhs
-  observe hxq : rpow x q > 0 
+  have hxq : rpow x q > 0 := ratPow_pos hx q 
   choose r' hr' using eq_lim_of_rat r
   rw[rpow_eq_lim_ratPow hxq hr']
   simp only [rpow_ratPow hx]

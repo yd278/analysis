@@ -490,7 +490,7 @@ theorem Sequence.lim_eq_LIM {a:ℕ → ℚ} (h: (a:Chapter5.Sequence).IsCauchy) 
       set L := Chapter5.Real.equivR LR
       intro ε hε 
       set εR := Chapter5.Real.equivR.symm ε 
-      observe hεR : ε = Chapter5.Real.equivR εR
+      observe? hεR : ε = Chapter5.Real.equivR εR
       -- we want to prove that for all ε:
       -- There exists an N, where for all n > N, dist (a n) L  ≤ ε 
       -- we can convert it into dist (a n) LR ≤ ε' (which is a Rat < ε) 
@@ -601,7 +601,7 @@ lemma Sequence.IsBounded.finite {N:ℕ} (a: ℕ → ℝ) (ha : ∀ n ≥ N, a n 
   simp[hn] at hMb ⊢ 
 lemma Sequence.unbounded_trans {a:Sequence} (ha : ¬ a.IsBounded ) {n :ℤ} (hn : n ≥ a.m ):
     ¬ (a.from n).IsBounded := by
-      induction' n,hn using Int.le_induction with k hk hind
+      induction' n,hn using Int.leInduction with k hk hind
       . have :a.from a.m = a := by 
           ext m
           . simp

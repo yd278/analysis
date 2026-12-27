@@ -336,7 +336,7 @@ abbrev Sequence.IsMonotone (a:Sequence) : Prop := ∀ n ≥ a.m, a (n+1) ≥ a n
 lemma Sequence.monotone_trans {a:Sequence} (ha: a.IsMonotone) {n m:ℤ} (hn: n ≥ a.m) (hm: m ≥ n):
     a m ≥ a n:= by
       observe hma : m ≥ a.m
-      induction' m,hm using Int.le_induction with k hk hind
+      induction' m,hm using Int.leInduction with k hk hind
       . simp
       specialize ha k (by linarith)
       specialize hind (by linarith)
@@ -347,7 +347,7 @@ abbrev Sequence.IsAntitone (a:Sequence) : Prop := ∀ n ≥ a.m, a (n+1) ≤ a n
 lemma Sequence.antitone_trans {a:Sequence} (ha: a.IsAntitone ) {n m:ℤ} (hn: n ≥ a.m) (hm: m ≥ n):
     a m ≤ a n:= by
       observe hma : m ≥ a.m
-      induction' m,hm using Int.le_induction with k hk hind
+      induction' m,hm using Int.leInduction with k hk hind
       . simp
       specialize ha k (by linarith)
       specialize hind (by linarith)

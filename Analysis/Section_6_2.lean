@@ -84,8 +84,6 @@ theorem EReal.trichotomy (x y:EReal) : x < y ∨ x = y ∨ x > y := by
   obtain ⟨yr, rfl⟩ | rfl | rfl := y.def  <;>
   simp
   exact lt_trichotomy xr yr
-  right; exact bot_lt_top
-  left; exact bot_lt_top
 
 
 
@@ -95,8 +93,6 @@ theorem EReal.not_lt_and_eq (x y:EReal) : ¬ (x < y ∧ x = y) := by
   obtain ⟨yr, rfl⟩ | rfl | rfl := y.def  <;>
   simp
   apply ne_of_lt
-  intro
-  exact bot_ne_top
 
 /-- Proposition 6.2.5(b) / Exercise 6.2.1 -/
 theorem EReal.not_gt_and_eq (x y:EReal) : ¬ (x > y ∧ x = y) := by
@@ -104,8 +100,6 @@ theorem EReal.not_gt_and_eq (x y:EReal) : ¬ (x > y ∧ x = y) := by
   obtain ⟨yr, rfl⟩ | rfl | rfl := y.def  <;>
   simp
   apply ne_of_gt
-  intro 
-  exact top_ne_bot
 
 /-- Proposition 6.2.5(b) / Exercise 6.2.1 -/
 theorem EReal.not_lt_and_gt (x y:EReal) : ¬ (x < y ∧ x > y) := by
@@ -113,8 +107,6 @@ theorem EReal.not_lt_and_gt (x y:EReal) : ¬ (x < y ∧ x > y) := by
   obtain ⟨yr, rfl⟩ | rfl | rfl := y.def  <;>
   simp
   apply le_of_lt
-  apply le_top
-  apply le_top
 
 
 
@@ -127,17 +119,12 @@ theorem EReal.trans {x y z:EReal} (hxy : x ≤ y) (hyz: y ≤ z) : x ≤ z := by
   obtain ⟨zr, rfl⟩ | rfl | rfl := z.def  <;>
   simp_all
   apply le_trans hxy hyz
-  . apply le_top
-  . contradiction
-  . contradiction
 
 /-- Proposition 6.2.5(d) / Exercise 6.2.1 -/
 theorem EReal.neg_of_lt {x y:EReal} (hxy : x ≤ y): -y ≤ -x := by
   obtain ⟨xr, rfl⟩ | rfl | rfl := x.def  <;>
   obtain ⟨yr, rfl⟩ | rfl | rfl := y.def  <;>
   simp_all
-  . contradiction
-  apply le_top
 
 /-- Definition 6.2.6 -/
 theorem EReal.sup_of_bounded_nonempty {E: Set ℝ} (hbound: BddAbove E) (hnon: E.Nonempty) :
@@ -201,8 +188,6 @@ example : sSup Example_6_2_7 = -1 := by
 example : sInf Example_6_2_7 = ⊥ := by
   rw [EReal.inf_eq_neg_sup]
   simp
-  intro a
-  apply le_top
 
 /-- Example 6.2.8 -/
 abbrev Example_6_2_8 : Set EReal := { x | ∃ n:ℕ, x = (1 - (10:ℝ)^(-(n:ℤ)-1):Real)}
@@ -251,7 +236,7 @@ example : sSup Example_6_2_8 = 1 := by
     set dif  := (10:ℝ) ^ (- (n:ℤ) - 1)
     have hdif : dif < d := by
       calc
-      _ ≤ (1/10:ℝ )^ n := by simp[dif]; rw[neg_sub_left,zpow_neg];norm_cast;gcongr;simp;simp
+      _ ≤ (1/10:ℝ )^ n := by simp[dif]; rw[neg_sub_left,zpow_neg];norm_cast;gcongr;simp
       _ < _ := hn
     specialize hx (1-dif)
     simp at hx
@@ -353,14 +338,10 @@ theorem Chapter5.ExtendedReal.coe_inj : Function.Injective toEReal := by
   intro e1 e2 heq
   obtain bot1 | r1 | top1 := e1<;>
   obtain bot2 | r2 | top2 := e2 <;>
-  all_goals
-    try simp at heq
-    try rfl
+  try simp at heq <;>
   simp
-  . contradiction
-  . congr
-    apply Real.equivR.injective heq
-  . contradiction
+  exact Real.equivR.injective heq
+
 
 theorem Chapter5.ExtendedReal.coe_surj : Function.Surjective toEReal := by
   intro r

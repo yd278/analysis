@@ -282,6 +282,27 @@ theorem Sequence.limit_point_of_limit {a:Sequence} {x:ℝ} (h: a.TendsTo x) : a.
   simp[hN]
   specialize hclose (max n N) (by simp[hn])
   simpa[hn] using hclose
+
+/-- Proposition 6.4.5 (b) / Exercise 6.4.1 -/
+theorem Sequence.limit_point_of_limit_unique {a:Sequence} {x y:ℝ} (h: a.TendsTo x) (hy: a.LimitPoint y) : x = y := by
+  by_contra! hxy
+  replace hxy: dist x y > 0 := by simp[hxy]
+  set ε := (dist x y) / 3
+  have hε : ε > 0 := by positivity
+  specialize h ε hε 
+  specialize hy ε hε 
+  obtain ⟨N,hN,hClosex⟩ := h
+  specialize hy N hN 
+  obtain ⟨n,hn,hClosey⟩ := hy 
+  specialize hClosex n hn
+  simp[hn] at hClosex hClosey
+  rw[dist_comm] at hClosex
+  have : dist x y ≤ ε + ε := by
+    apply le_trans (dist_triangle _ (a.seq n) _ )
+    linarith
+  have hd : dist x y = ε * 3 := by simp[ε] 
+  grind
+
 /--
   A technical issue uncovered by the formalization: the upper and lower sequences of a real
   sequence take values in the extended reals rather than the reals, so the definitions need to be
@@ -329,7 +350,7 @@ lemma Sequence.sup_of_unbounded_above {a:Sequence} (ha : ¬ a.BddAbove) : a.sup 
   simp at this
 lemma Sequence.unbounded_above_trans {a : Sequence } (ha : ¬ a.BddAbove) (n:ℤ) (hn: n ≥ a.m):
     ¬ (a.from n).BddAbove := by
-      induction' n,hn using Int.le_induction with k hk hind
+      induction' n,hn using Int.leInduction with k hk hind
       . have :a.from a.m = a := by 
           ext m
           . simp
@@ -390,7 +411,7 @@ lemma Sequence.lowerseq_of_unbounded_below {a:Sequence} (ha : ¬ a.BddBelow) {n:
     a.lowerseq n = ⊥ := by
       unfold Sequence.lowerseq
       apply Sequence.inf_of_unbounded_below
-      induction' n,hn using Int.le_induction with k hk hind
+      induction' n,hn using Int.leInduction with k hk hind
       . have :a.from a.m = a := by 
           ext m
           . simp
@@ -1755,11 +1776,10 @@ theorem Sequence.extended_limit_point_of_limsup (a:Sequence) : a.ExtendedLimitPo
   split_ifs with htop hbot
   . have has : a.sup = ⊤ := by
       have := limsup_le_sup a
-      simp[htop] at this
-      apply top_unique this
+      simpa[htop] using this
     erw[sSup_eq_top] at has
     intro x; specialize has x
-    simp at has; specialize has (by tauto)
+    simp at has
     choose n hn han using has
     use n
   . have hai : a.inf = ⊥ := by
@@ -1793,7 +1813,7 @@ theorem Sequence.extended_limit_point_of_liminf (a:Sequence) : a.ExtendedLimitPo
       apply top_unique this
     erw[sSup_eq_top] at has
     intro x; specialize has x
-    simp at has; specialize has (by tauto)
+    simp at has 
     choose n _ _ using has
     use n
   . have hai : a.inf = ⊥ := by
@@ -1820,8 +1840,6 @@ theorem Sequence.extended_limit_point_ge_liminf {a:Sequence} {L:EReal} (h:a.Exte
   simp[ExtendedLimitPoint] at h
   split_ifs at h with htop hbot 
   . simp[htop]
-    intro _ _ _ _
-    apply le_top
   . simp only[hbot,le_bot_iff]
     apply liminf_of_unbounded_below
     simp[h]
@@ -1942,7 +1960,6 @@ theorem Sequence.exists_three_limit_points : ∃ a:Sequence, ∀ L:EReal, a.Exte
     simp[hNle,hNt];linarith
   . simp[ExtendedLimitPoint,tripos_unbounded_above]
   simp[ExtendedLimitPoint,tripos_unbounded_below]
-  intro; contradiction
 
 
 /-- Exercise 6.4.10 -/

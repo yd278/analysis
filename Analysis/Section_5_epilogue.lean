@@ -323,7 +323,7 @@ noncomputable abbrev Real.equivCut : ℝ ≃ Chapter5.DedekindCut where
     rw[mem_upperBounds] at hup
     have hqle := hup q (by simpa)
     have hqne : q ≠ x := by
-      by_contra! hqx
+      by_contra hqx
       have := c.nomax q hqE
       choose r hr hrq using this
       have hrle := hup r (by simpa)
