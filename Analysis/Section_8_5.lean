@@ -368,7 +368,6 @@ example {X:Type} [PartialOrder X] {Y Y':Set X} (hY: IsTotal Y) (hY': IsTotal Y')
 /-- Lemma 8.5.14 -/
 theorem WellFoundedLT.partialOrder {X:Type} [PartialOrder X] (x₀ : X) : ∃ Y : Set X, IsTotal Y ∧ WellFoundedLT Y ∧ (∃ hx₀ : x₀ ∈ Y, IsMin (⟨ x₀, hx₀ ⟩: Y)) ∧ ¬ ∃ x, IsStrictUpperBound Y x := by
   -- This proof is based on the original text with some technical simplifications.
-
   -- The class of well-ordered subsets `Y` of `X` that contain `x₀` as a minimal element is not named in the text,
   -- but it is convenient to give it a name (`Ω₀`) for the formalization.  Here we use `IsMin.iff_lowerbound` to
   -- simplify the notion of minimality.
@@ -732,142 +731,461 @@ theorem WellFoundedLT.partialOrder {X:Type} [PartialOrder X] (x₀ : X) : ∃ Y 
   specialize hs _ hs_mem; order
 
 
--- /-- Lemma 8.5.15 (Zorn's lemma) / Exercise 8.5.14 -/
--- theorem Zorns_lemma {X:Type} [PartialOrder X] [Nonempty X]
---   (hchain: ∀ Y:Set X, IsTotal Y ∧ Y.Nonempty → ∃ x, IsUpperBound Y x) : ∃ x:X, IsMax x := by
---   sorry
+/-- Lemma 8.5.15 (Zorn's lemma) / Exercise 8.5.14 -/
+theorem Zorns_lemma {X:Type} [PartialOrder X] [Nonempty X]
+  (hchain: ∀ Y:Set X, IsTotal Y ∧ Y.Nonempty → ∃ x, IsUpperBound Y x) : ∃ x:X, IsMax x := by
+    by_contra! h_no_max
+    have h_sub (Y:Set X) : (∃ u, IsUpperBound Y u) → ∃ v, IsStrictUpperBound Y v:= by
+      intro ⟨u,hu⟩ 
+      specialize h_no_max u
+      simp at h_no_max
+      obtain ⟨v,hv⟩ := h_no_max 
+      use v;constructor
+      . simp[IsUpperBound] at ⊢ hu
+        peel hu with y hy hyu
+        order
+      by_contra hvY
+      specialize hu _ hvY
+      order
+    have x₀:X := ‹Nonempty X›.some
+    obtain ⟨Y,hY_tot,hY_well,⟨hY_x₀,hY_min⟩,hy_no_sub⟩ :=  WellFoundedLT.partialOrder x₀
+    have hY_ub := hchain Y ⟨hY_tot, ⟨x₀,hY_x₀⟩⟩ 
+    have := h_sub _ hY_ub
+    contradiction
 
--- /-- Exercise 8.5.1 -/
--- def empty_set_partial_order [h₀: LE Empty] : Decidable (∃ h : PartialOrder Empty, h.le = h₀.le) := by
---   sorry
+/-- Exercise 8.5.1 -/
+def empty_set_partial_order [h₀: LE Empty] : Decidable (∃ h : PartialOrder Empty, h.le = h₀.le) := by
+  apply isTrue
+  use PartialOrder.mk ?_ ?_ ?_
+  <;> exact fun x ↦ x.elim
 
--- def empty_set_linear_order [h₀: LE Empty] : Decidable (∃ h : LinearOrder Empty, h.le = h₀.le) := by
---   sorry
+def empty_set_linear_order [h₀: LE Empty] : Decidable (∃ h : LinearOrder Empty, h.le = h₀.le) := by
+  apply isTrue
+  have : IsTotal Empty := by
+    intro x;exact x.elim
+  use LinearOrder.mk this
+  exact funext fun x => x.elim
 
--- def empty_set_well_order [h₀: LT Empty]: Decidable (Nonempty (WellFoundedLT Empty)) := by
---   sorry
+def empty_set_well_order [h₀: LT Empty]: Decidable (Nonempty (WellFoundedLT Empty)) := by
+  apply isTrue
+  exact ⟨⟨⟨fun x => x.elim⟩⟩⟩
 
--- /-- Exercise 8.5.2 -/
--- example : ∃ (X:Type) (h₀: LE X), (∀ x:X, x ≤ x) ∧ (∀ x y:X, x ≤ y → y ≤ x → x = y) ∧ ¬ (∀ x y z:X, x ≤ y → y ≤ z → x ≤ z) := by sorry
+/-- Exercise 8.5.2 -/
+example : ∃ (X:Type) (h₀: LE X), (∀ x:X, x ≤ x) ∧ (∀ x y:X, x ≤ y → y ≤ x → x = y) ∧ ¬ (∀ x y z:X, x ≤ y → y ≤ z → x ≤ z) := by
+  refine ⟨Fin 3, ⟨fun x y => x = y ∨ (x = 0 ∧ y = 1) ∨ (x = 1 ∧ y = 2)⟩, ?_⟩
+  dsimp [LE.le]; decide
+example : ∃ (X:Type) (h₀: LE X), (∀ x:X, x ≤ x) ∧ (∀ x y z:X, x ≤ y → y ≤ z → x ≤ z) ∧ ¬ (∀ x y:X, x ≤ y → y ≤ x → x = y) := by
+  refine ⟨Bool, ⟨fun _ _ => True⟩, ?_⟩
+  dsimp [LE.le]; decide
+example : ∃ (X:Type) (h₀: LE X), (∀ x y:X, x ≤ y → y ≤ x → x = y) ∧ (∀ x y z:X, x ≤ y → y ≤ z → x ≤ z) ∧ ¬ (∀ x:X, x ≤ x) := by
+  refine ⟨Unit, ⟨fun _ _ => False⟩, ?_⟩
+  dsimp [LE.le]; decide
 
--- example : ∃ (X:Type) (h₀: LE X), (∀ x:X, x ≤ x) ∧ (∀ x y z:X, x ≤ y → y ≤ z → x ≤ z) ∧ ¬ (∀ x y:X, x ≤ y → y ≤ x → x = y) := by sorry
+/-- Exercise 8.5.3: The divisibility ordering on PNat. -/
+@[reducible] def PNat.divOrder : PartialOrder PNat where
+  le x y := ∃ n : PNat, y = n * x
+  lt x y := (∃ n : PNat, y = n * x) ∧ ¬∃ n : PNat, x = n * y
+  le_refl a := by use 1;simp
+  le_antisymm x y := by
+    intro ⟨n,hn⟩ ⟨m,hm⟩ 
+    have hxy : x ≥ y := by
+      rw[hm];simp
+    have hyx : y ≥ x := by
+      rw[hn];simp
+    order
+  le_trans a b c:= by
+    intro ⟨n,hn⟩ ⟨m,hm⟩  
+    use n*m
+    grind
+  lt_iff_le_not_ge := fun _ _ ↦ Iff.rfl
 
--- example : ∃ (X:Type) (h₀: LE X), (∀ x y:X, x ≤ y → y ≤ x → x = y) ∧ (∀ x y z:X, x ≤ y → y ≤ z → x ≤ z) ∧ ¬ (∀ x:X, x ≤ x) := by sorry
+theorem PNat.divOrder_exists :
+    ∃ (h₀ : PartialOrder PNat), h₀.le = (fun x y ↦ ∃ n, y = n * x) :=
+  ⟨PNat.divOrder, rfl⟩
 
--- /-- Exercise 8.5.3: The divisibility ordering on PNat. -/
--- @[reducible] def PNat.divOrder : PartialOrder PNat where
---   le x y := ∃ n : PNat, y = n * x
---   lt x y := (∃ n : PNat, y = n * x) ∧ ¬∃ n : PNat, x = n * y
---   le_refl := by sorry
---   le_antisymm := by sorry
---   le_trans := by sorry
---   lt_iff_le_not_ge := fun _ _ ↦ Iff.rfl
+theorem PNat.divOrder_not_linear :
+    ¬∃ (h₀ : LinearOrder PNat), h₀.le = (fun x y ↦ ∃ n, y = n * x) := by
+      intro hlen 
+      obtain ⟨h₀ ,hle⟩ := hlen 
+      have := h₀.le_total 3 5
+      simp[hle] at this
+      rcases this with ⟨n, hn⟩ | ⟨n, hn⟩ <;>
+      replace hn := congr_arg PNat.val hn <;>
+      simp at hn <;>
+      omega
 
--- theorem PNat.divOrder_exists :
---     ∃ (h₀ : PartialOrder PNat), h₀.le = (fun x y ↦ ∃ n, y = n * x) :=
---   ⟨PNat.divOrder, rfl⟩
+/-- Exercise 8.5.4 -/
+example : ¬ ∃ x : {x:ℝ| x > 0}, IsMin x := by
+  rintro ⟨⟨x, hx⟩, hxmin⟩
+  have hx0 : 0 < x  := hx
+  have h : x ≤ x / 2 := hxmin (b := ⟨x / 2, half_pos hx0⟩) (by show x / 2 ≤ x; linarith)
+  linarith
 
--- theorem PNat.divOrder_not_linear :
---     ¬∃ (h₀ : LinearOrder PNat), h₀.le = (fun x y ↦ ∃ n, y = n * x) := by
---   sorry
+/-- Exercise 8.5.5 -/
+example {X Y:Type} [PartialOrder Y] (f:X → Y) :
+    ∃ h₀: PartialOrder X, h₀.le = (fun x y ↦ f x < f y ∨ x = y) := by
+  refine ⟨{
+    le := fun x y ↦ f x < f y ∨ x = y
+    le_refl := fun x ↦ Or.inr rfl
+    le_trans := by
+      rintro x y z (hxy | rfl) (hyz | rfl)
+      · exact Or.inl (lt_trans hxy hyz)
+      · exact Or.inl hxy
+      · exact Or.inl hyz
+      · exact Or.inr rfl
+    le_antisymm := by
+      rintro x y (hxy | rfl) (hyx | h)
+      · exact False.elim (lt_asymm hxy hyx)
+      · exact h.symm
+      · rfl
+      · rfl
+  }, rfl⟩
 
--- /-- Exercise 8.5.4 -/
--- example : ¬ ∃ x : {x:ℝ| x > 0}, IsMin x := by sorry
+/-- Exercise 8.5.5 (b) -/
+def Ex_8_5_5_b : Decidable (∀ (X Y:Type) (h: LinearOrder Y) (f:X → Y),
+    ∃ h₀: LinearOrder X, h₀.le = (fun x y ↦ f x < f y ∨ x = y)) := by
+  apply isFalse
+  intro H
+  obtain ⟨h₀, hle⟩ := H Bool Unit inferInstance (fun _ ↦ ())
+  have h := h₀.le_total true false
+  change h₀.le true false ∨ h₀.le false true at h
+  rw [hle] at h
+  simp at h
 
--- /-- Exercise 8.5.5 -/
--- example {X Y:Type} [PartialOrder Y] (f:X → Y) : ∃ h₀: PartialOrder X, h₀.le = (fun x y ↦ f x < f y ∨ x = y) := by sorry
+/-- Exercise 8.5.5 (c): 补上单射假设 `Function.Injective f` -/
+example {X Y:Type} [LinearOrder Y] (f:X → Y) (hf : Function.Injective f) :
+    ∃ h₀: LinearOrder X, h₀.le = (fun x y ↦ f x < f y ∨ x = y) := by
+  let hpo : PartialOrder X := {
+    le := fun x y ↦ f x < f y ∨ x = y
+    le_refl := fun x ↦ Or.inr rfl
+    le_trans := by
+      rintro x y z (hxy | rfl) (hyz | rfl)
+      · exact Or.inl (lt_trans hxy hyz)
+      · exact Or.inl hxy
+      · exact Or.inl hyz
+      · exact Or.inr rfl
+    le_antisymm := by
+      rintro x y (hxy | rfl) (hyx | h)
+      · exact False.elim (lt_asymm hxy hyx)
+      · exact h.symm
+      · rfl
+      · rfl
+  }
+  classical
+  refine ⟨{
+    toPartialOrder := hpo
+    le_total := fun x y ↦ by
+      rcases lt_trichotomy (f x) (f y) with h | h | h
+      · exact Or.inl (Or.inl h)
+      · exact Or.inl (Or.inr (hf h))
+      · exact Or.inr (Or.inl h)
+    toDecidableLE := Classical.decRel _
+  }, rfl⟩
 
--- def Ex_8_5_5_b : Decidable (∀ (X Y:Type) (h: LinearOrder Y) (f:X → Y), ∃ h₀: LinearOrder X, h₀.le = (fun x y ↦ f x < f y ∨ x = y)) := by
---   sorry
-
--- -- Final part of Exercise 8.5.5; if the answer to the previous part is "no", modify the hypotheses to make it true.
-
--- /-- Exercise 8.5.6 -/
--- abbrev OrderIdeals (X: Type) [PartialOrder X] : Set (Set X) := .Iic '' (.univ : Set X)
-
--- def OrderIdeals.iso {X: Type} [PartialOrder X] : X ≃o OrderIdeals X := {
---   toFun x := ⟨ .Iic x, by simp ⟩
---   invFun := by sorry
---   left_inv := by sorry
---   right_inv := by sorry
---   map_rel_iff' := by sorry
---   }
-
--- /-- Exercise 8.5.7 -/
--- example {Y:Type} [LinearOrder Y] {x y:Y} (hx: IsMin x) (hy: IsMin y) : x = y := by
---   sorry
-
--- example {Y:Type} [LinearOrder Y] {x y:Y} (hx: IsMax x) (hy: IsMax y) : x = y := by
---  sorry
-
--- /-- Exercise 8.5.9 -/
--- example {X:Type} [LinearOrder X] (hmin: ∀ Y: Set X, Y.Nonempty → ∃ x:Y, IsMin x) (hmax: ∀ Y: Set X, Y.Nonempty → ∃ x:Y, IsMax x) : Finite X := by sorry
-
-
--- /-- Exercise 8.5.12.  Here we make a copy of Mathlib's {name}`Lex` wrapper for lexicographical orderings.  This wrapper is needed
--- because products `X × Y` of ordered sets are given the default instance of the product partial order instead of
--- the lexicographical one. -/
--- def Lex' (α : Type) := α
-
--- instance Lex'.partialOrder {X Y: Type} [PartialOrder X] [PartialOrder Y] : PartialOrder (Lex' (X × Y)) := {
---   le := fun ⟨ x, y ⟩ ⟨ x', y' ⟩ ↦ (x < x') ∨ (x = x' ∧ y ≤ y')
---   le_refl := by sorry
---   le_antisymm := by sorry
---   le_trans := by sorry
--- }
-
--- instance Lex'.linearOrder {X Y:Type} [LinearOrder X] [LinearOrder Y] : LinearOrder (Lex' (X × Y)) := by sorry
-
--- instance Lex'.WellFoundedLT {X Y:Type} [LinearOrder X] [WellFoundedLT X] [LinearOrder Y] [WellFoundedLT Y]:
---   WellFoundedLT (Lex' (X × Y)) := by sorry
+/-- Exercise 8.5.6 -/
+abbrev OrderIdeals (X: Type) [PartialOrder X] : Set (Set X) := .Iic '' (.univ : Set X)
 
 
--- /-- Exercise 8.5.15 -/
--- theorem inj_trichotomy {X Y : Type}
---     (h : ¬∃ f : X → Y, Function.Injective f) :
---     ∃ g : Y → X, Function.Injective g := by sorry
+noncomputable def OrderIdeals.iso {X: Type} [PartialOrder X] : X ≃o OrderIdeals X := {
+  toFun x := ⟨ .Iic x, by simp ⟩
+  invFun s := s.property.choose
+  left_inv := by
+    intro x
+    have h : Set.Iic (⟨Set.Iic x, by simp⟩ : OrderIdeals X).property.choose = Set.Iic x :=
+      (⟨Set.Iic x, by simp⟩ : OrderIdeals X).property.choose_spec.2
+    exact Set.Iic_injective h
+  right_inv := by
+    intro s
+    apply Subtype.ext
+    exact s.property.choose_spec.2
+  map_rel_iff' := by
+    intro a b
+    exact Set.Iic_subset_Iic
+  }
 
--- /-- Exercise 8.5.16: The set of partial orderings on X, ordered by "coarser than",
--- is itself a partial order. -/
--- instance PartialOrder.coarserOrder (X : Type) : PartialOrder (PartialOrder X) where
---   le p1 p2 := ∀ x y : X, p1.le x y → p2.le x y
---   le_refl := by simp
---   le_trans p1 p2 p3 h12 h23 := fun x y h => h23 x y (h12 x y h)
---   le_antisymm p1 p2 h12 h21 := by ext x y; exact ⟨h12 x y, h21 x y⟩
+/-- Exercise 8.5.7 -/
+example {Y:Type} [LinearOrder Y] {x y:Y} (hx: IsMin x) (hy: IsMin y) : x = y := by
+  obtain (hlt|rfl|hgt) := lt_trichotomy x y
+  . rw[IsMin.iff,not_exists] at hy
+    apply False.elim (hy x hlt)
+  . rfl
+  . rw[IsMin.iff,not_exists] at hx
+    apply False.elim (hx y hgt)
 
--- /-- The divisibility ordering on PNat is coarser than the usual ordering. -/
--- example : PNat.divOrder ≤ (inferInstance : PartialOrder PNat) := by
---   intro x y h
---   obtain ⟨n, rfl⟩ := h
---   show x ≤ n * x
---   exact Nat.le_mul_of_pos_left x n.pos
+example {Y:Type} [LinearOrder Y] {x y:Y} (hx: IsMax x) (hy: IsMax y) : x = y := by
+  obtain (hlt|rfl|hgt) := lt_trichotomy x y
+  . rw[IsMax.iff,not_exists] at hx
+    apply False.elim (hx y hlt)
+  . rfl
+  . rw[IsMax.iff,not_exists] at hy
+    apply False.elim (hy x hgt)
 
--- /-- The discrete ordering (x ≤ y ↔ x = y) is the unique minimal element. -/
--- @[reducible] def PartialOrder.discrete (X : Type) : PartialOrder X where
---   le x y := x = y
---   le_refl := fun _ ↦ rfl
---   le_antisymm := fun _ _ h _ ↦ h
---   le_trans := fun _ _ _ h1 h2 ↦ h1.trans h2
+/-- Exercise 8.5.9 -/
+example {X:Type} [LinearOrder X] (hmin: ∀ Y: Set X, Y.Nonempty → ∃ x:Y, IsMin x) (hmax: ∀ Y: Set X, Y.Nonempty → ∃ x:Y, IsMax x) : Finite X := by
+  by_contra hfin
+  haveI : Infinite X := not_finite_iff_infinite.mp hfin
+  -- 对任意有限集 s : Finset X，其补集 {x | x ∉ s} 非空，故可用 hmin 取出补集的最小元
+  have hcompl_min (s : Finset X) : ∃ m : X, m ∉ s ∧ ∀ y : X, y ∉ s → m ≤ y := by
+    have hne : {x : X | x ∉ s}.Nonempty := Infinite.exists_notMem_finset s
+    obtain ⟨⟨m, hm⟩, hmin_m⟩ := hmin {x : X | x ∉ s} hne
+    refine ⟨m, hm, fun y hy => ?_⟩
+    rcases le_total m y with hmy | hym
+    · exact hmy
+    · exact hmin_m (b := ⟨y, hy⟩) hym
+  let minOf (s : Finset X) : X := (hcompl_min s).choose
+  have minOf_notMem (s : Finset X) : minOf s ∉ s := (hcompl_min s).choose_spec.1
+  have minOf_le (s : Finset X) {y : X} (hy : y ∉ s) : minOf s ≤ y :=
+    (hcompl_min s).choose_spec.2 y hy
+  -- 归纳构造已选元素的有限集 G n，并令 F n = minOf (G n)
+  let G : ℕ → Finset X := Nat.rec ∅ (fun _ s => insert (minOf s) s)
+  let F : ℕ → X := fun n => minOf (G n)
+  -- 证明 F 严格递增：对任意 n，F n < F (n + 1)
+  have hF_step (n : ℕ) : F n < F (n + 1) := by
+    have hnot : F (n + 1) ∉ insert (F n) (G n) := minOf_notMem (G (n + 1))
+    rw [Finset.mem_insert, not_or] at hnot
+    exact lt_of_le_of_ne (minOf_le (G n) hnot.2) (Ne.symm hnot.1)
+  -- Set.range F 非空，由 hmax 必有最大元 F k，与 F k < F (k + 1) 矛盾
+  obtain ⟨⟨_, k, rfl⟩, hkmax⟩ := hmax (Set.range F) ⟨F 0, 0, rfl⟩
+  have hle : F (k + 1) ≤ F k := hkmax (b := ⟨F (k + 1), k + 1, rfl⟩) (le_of_lt (hF_step k))
+  exact not_lt_of_ge hle (hF_step k)
 
--- theorem PartialOrder.discrete_isBot (X : Type) (p : PartialOrder X) :
---     PartialOrder.discrete X ≤ p := by sorry
 
--- theorem PartialOrder.discrete_isMin (X : Type) :
---     @IsMin (PartialOrder X) (coarserOrder X).toPreorder.toLE
---       (PartialOrder.discrete X) := by sorry
+/-- Exercise 8.5.12.  Here we make a copy of Mathlib's {name}`Lex` wrapper for lexicographical orderings.  This wrapper is needed
+because products `X × Y` of ordered sets are given the default instance of the product partial order instead of
+the lexicographical one. -/
+def Lex' (α : Type) := α
 
--- theorem PartialOrder.discrete_unique_min (X : Type) (p : PartialOrder X)
---     (h : @IsMin (PartialOrder X) (coarserOrder X).toPreorder.toLE p) :
---     p = discrete X := by sorry
+instance Lex'.partialOrder {X Y: Type} [PartialOrder X] [PartialOrder Y] : PartialOrder (Lex' (X × Y)) := {
+  le := fun ⟨ x, y ⟩ ⟨ x', y' ⟩ ↦ (x < x') ∨ (x = x' ∧ y ≤ y')
+  le_refl := by
+    intro ⟨x , y⟩ ; simp 
+  le_antisymm := by
+    intro ⟨x,y⟩ ⟨x',y'⟩  
+    simp
+    rintro (hx | hxy) (hx'|hxy')
+    . order
+    . order
+    . order
+    have hx : x = x' := hxy.1
+    have hy : y = y' := by order
+    simp[hx,hy]
 
--- /-- A partial ordering is maximal in the coarser order iff it is total. -/
--- theorem PartialOrder.isMax_iff_isTotal (X : Type) (p : PartialOrder X) :
---     @IsMax (PartialOrder X) (coarserOrder X).toPreorder.toLE p ↔
---     @IsTotal X p := by sorry
+  le_trans := by
+    intro ⟨x1,y1⟩ ⟨x2,y2⟩ ⟨x3,y3⟩    
+    simp
+    rintro (hx12| ⟨hx12,hy12⟩ ) (hx23|⟨hx23,hy23⟩ )
+    . order
+    . order
+    . order
+    simp[hx12,hx23]
+    order
+}
 
--- /-- Any partial ordering extends to a total ordering (by Zorn's lemma). -/
--- theorem PartialOrder.extends_to_total (X : Type) (p : PartialOrder X) :
---     ∃ q : PartialOrder X, p ≤ q ∧ @IsTotal X q := by sorry
+noncomputable instance Lex'.linearOrder {X Y:Type} [LinearOrder X] [LinearOrder Y] : LinearOrder (Lex' (X × Y)) := by
+  apply LinearOrder.mk
+  rintro ⟨x1,y1⟩ ⟨x2,y2⟩
+  dsimp[LE.le]
+  rcases lt_trichotomy x1 x2 with h | rfl | h <;> simp [*, le_total]
+
+instance Lex'.WellFoundedLT {X Y:Type} [LinearOrder X] [WellFoundedLT X] [LinearOrder Y] [WellFoundedLT Y]:
+  WellFoundedLT (Lex' (X × Y)) := by
+    rw [WellFoundedLT.iff]
+    intro A ha
+    set XA : Set X := {x | ∃ a ∈ A, a.fst = x}
+    have hXA : XA.Nonempty := ⟨ha.some.1, ha.some, ha.some_mem, rfl⟩
+    -- 1. 从 XA 中取出最小的 x₀
+    obtain ⟨x₀, hx₀XA, hx₀_min⟩ := wellFounded_lt.has_min XA hXA
+    -- 2. 令 YA 为 A 中第一分量等于 x₀ 的所有 y，并取出最小的 y₀
+    set YA : Set Y := {y | (x₀, y) ∈ A}
+    have hYA : YA.Nonempty := by
+      obtain ⟨⟨x, y⟩, hxyA, rfl⟩ := hx₀XA
+      exact ⟨y, hxyA⟩
+    obtain ⟨y₀, hy₀YA, hy₀_min⟩ := wellFounded_lt.has_min YA hYA
+    -- 3. 证明 (x₀, y₀) 是 A 中的最小元
+    refine ⟨⟨(x₀, y₀), hy₀YA⟩, ?_⟩
+    intro ⟨⟨x, y⟩, hxyA⟩ _
+    change x₀ < x ∨ x₀ = x ∧ y₀ ≤ y
+    have hx₀_le : x₀ ≤ x := le_of_not_gt (hx₀_min x ⟨(x, y), hxyA, rfl⟩)
+    rcases lt_or_eq_of_le hx₀_le with hlt | rfl
+    · exact Or.inl hlt
+    · exact Or.inr ⟨rfl, le_of_not_gt (hy₀_min y hxyA)⟩
+
+
+
+
+/-- Exercise 8.5.15 -/
+theorem inj_trichotomy {X Y : Type}
+    (h : ¬∃ f : X → Y, Function.Injective f) :
+    ∃ g : Y → X, Function.Injective g := by
+      let PC : Set (X × Y) → Prop := fun F ↦ 
+        ∀ x₁ y₁ x₂ y₂, (x₁, y₁) ∈ F → (x₂, y₂) ∈ F → (x₁ = x₂ ↔ y₁ = y₂)
+      let Bi  := {F | PC F}
+      haveI : Nonempty Bi := by
+        use ∅; simp[Bi,PC]
+      have h_chain : ∀ BiFs : Set Bi, ((IsTotal BiFs) ∧ BiFs.Nonempty) → ∃ f, IsUpperBound BiFs f := by
+        intro BiFs ⟨hBiFs, hne⟩ 
+        let fu := ⋃ (f ∈ BiFs), f.val
+        have hfu : PC fu := by
+          intro x₁ y₁ x₂ y₂ hf₁ hf₂ 
+          -- agy: 这个hfu 肯定是对的，但是mem_iUnion好像不是这么用的？
+          simp only [fu, Set.mem_iUnion] at hf₁ hf₂
+          obtain ⟨f₁, hf₁_mem, hxy₁⟩ := hf₁
+          obtain ⟨f₂, hf₂_mem, hxy₂⟩ := hf₂
+          rcases hBiFs ⟨f₁, hf₁_mem⟩ ⟨f₂, hf₂_mem⟩ with h12 | h21
+          · exact f₂.property x₁ y₁ x₂ y₂ (h12 hxy₁) hxy₂
+          · exact f₁.property x₁ y₁ x₂ y₂ hxy₁ (h21 hxy₂)
+        use ⟨_, hfu⟩ 
+        intro f hf
+        -- agy: Union当然是子集
+        exact Set.subset_biUnion_of_mem hf
+      obtain ⟨fm, hfm_max⟩ := Zorns_lemma h_chain 
+      have hfm_bi := fm.property
+      dsimp[Bi,PC] at hfm_bi
+      have h_no_inj : ∃ x, ∀ p ∈ fm.val, p.1 ≠ x := by
+        by_contra! hinj
+        let f := fun x ↦ (hinj x).choose.2
+        have hf : ∀ x, (x, f x) ∈ fm.val := by
+          -- agy： 显然是对的但是这个语法不会
+          intro x
+          obtain ⟨hp_mem, hp_fst⟩ := (hinj x).choose_spec
+          have heq : (x, f x) = (hinj x).choose := Prod.ext hp_fst.symm rfl
+          rwa [heq]
+        have hf : Function.Injective f := by
+          intro x₁ x₂ heq;grind
+        exact not_exists.mp h _ hf
+
+      have h_full : ∀ y, ∃ p ∈ fm.val, p.2 = y := by
+        by_contra! h_not_full
+        obtain ⟨x,hx⟩ := h_no_inj 
+        obtain ⟨y,hy⟩ := h_not_full
+        let fm' := fm.val ∪ {(x,y)}
+        have hfm' : PC fm' := by
+          intro x₁ y₁ x₂ y₂ hp₁ hp₂ 
+          obtain (hp₁ | hp₁ ):= Set.mem_or_mem_of_mem_union hp₁ <;>
+          obtain (hp₂ | hp₂ ):= Set.mem_or_mem_of_mem_union hp₂ <;>
+          grind
+        have hfm'_max : fm < ⟨_,hfm'⟩ := by
+          -- agy: 因为是真子集关系
+          refine lt_of_le_of_ne Set.subset_union_left ?_
+          intro heq
+          have hmem : (x, y) ∈ fm.val := by
+            rw [congr_arg Subtype.val heq]
+            exact Set.mem_union_right _ rfl
+          exact hx (x, y) hmem rfl
+        simp[IsMax.iff] at hfm_max
+        have := hfm_max fm' hfm' 
+        contradiction
+      let g := fun y ↦ (h_full y).choose.1
+      use g
+      -- agy: 和上面h_no_inj 一样
+      have hg : ∀ y, (g y, y) ∈ fm.val := by
+        intro y
+        obtain ⟨hp_mem, hp_snd⟩ := (h_full y).choose_spec
+        have heq : (g y, y) = (h_full y).choose := Prod.ext rfl hp_snd.symm
+        rwa [heq]
+      intro y₁ y₂ heq
+      exact (hfm_bi (g y₁) y₁ (g y₂) y₂ (hg y₁) (hg y₂)).mp heq
+
+
+
+/-- Exercise 8.5.16: The set of partial orderings on X, ordered by "coarser than",
+is itself a partial order. -/
+instance PartialOrder.coarserOrder (X : Type) : PartialOrder (PartialOrder X) where
+  le p1 p2 := ∀ x y : X, p1.le x y → p2.le x y
+  le_refl := by simp
+  le_trans p1 p2 p3 h12 h23 := fun x y h => h23 x y (h12 x y h)
+  le_antisymm p1 p2 h12 h21 := by ext x y; exact ⟨h12 x y, h21 x y⟩
+
+/-- The divisibility ordering on PNat is coarser than the usual ordering. -/
+example : PNat.divOrder ≤ (inferInstance : PartialOrder PNat) := by
+  intro x y h
+  obtain ⟨n, rfl⟩ := h
+  show x ≤ n * x
+  exact Nat.le_mul_of_pos_left x n.pos
+
+/-- The discrete ordering (x ≤ y ↔ x = y) is the unique minimal element. -/
+@[reducible] def PartialOrder.discrete (X : Type) : PartialOrder X where
+  le x y := x = y
+  le_refl := fun _ ↦ rfl
+  le_antisymm := fun _ _ h _ ↦ h
+  le_trans := fun _ _ _ h1 h2 ↦ h1.trans h2
+
+theorem PartialOrder.discrete_isBot (X : Type) (p : PartialOrder X) :
+    PartialOrder.discrete X ≤ p := by
+      simp[LE.le]
+
+
+theorem PartialOrder.discrete_isMin (X : Type) :
+    @IsMin (PartialOrder X) (coarserOrder X).toPreorder.toLE
+      (PartialOrder.discrete X) := by
+        intro p _
+        exact discrete_isBot X p
+
+theorem PartialOrder.discrete_unique_min (X : Type) (p : PartialOrder X)
+    (h : @IsMin (PartialOrder X) (coarserOrder X).toPreorder.toLE p) :
+    p = discrete X := by
+      apply (coarserOrder X).le_antisymm
+      . exact h (discrete_isBot X p)
+      . exact discrete_isBot X p
+
+
+/-- A partial ordering is maximal in the coarser order iff it is total. -/
+theorem PartialOrder.isMax_iff_isTotal (X : Type) (p : PartialOrder X) :
+    @IsMax (PartialOrder X) (coarserOrder X).toPreorder.toLE p ↔
+    @IsTotal X p := by
+      constructor
+      . intro hmax
+        intro x₁ x₂
+        by_contra! ⟨hnle, hnge⟩ 
+        let qle (x y : X) : Prop := p.le x y ∨ (p.le x x₁ ∧ p.le x₂ y)
+        let q : PartialOrder X := {
+          le := qle
+          lt := fun x y ↦ qle x y ∧ ¬ qle y x
+          le_refl := by simp [qle]
+          le_trans x y z := by
+            dsimp only [qle]
+            rintro (hp | ⟨hxx₁, hx₂y⟩) <;>
+            rintro (hq | ⟨hyx₁, hx₂z⟩) <;>
+            try order
+            · right; constructor <;> order
+            · right; constructor <;> order
+          le_antisymm x y := by
+            rintro (hp | ⟨hxx₁, hx₂x⟩) <;>
+            rintro (hq | ⟨hyx₁, hx₂y⟩) <;> order
+        }
+        have : p < q := by
+          simp[LT.lt]
+          constructor
+          . intro x y hxy
+            simp[LE.le,q,qle,hxy]
+          use x₁,x₂ 
+          simp[LE.le,q,qle,hnle,p.le_refl]
+        simp[IsMax.iff] at hmax
+        exact hmax _ this
+      intro h_tot q hpq
+      simp [LE.le] at hpq
+      intro x y hqxy
+      rcases h_tot x y with hpxy | hpyx
+      · exact hpxy
+      · have hqyx : q.le y x := hpq y x hpyx
+        have hxy : x = y := q.le_antisymm x y hqxy hqyx
+        rw [hxy]
+        exact p.le_refl y
+            
+
+
+/-- Any partial ordering extends to a total ordering (by Zorn's lemma). -/
+theorem PartialOrder.extends_to_total (X : Type) (p : PartialOrder X) :
+    ∃ q : PartialOrder X, p ≤ q ∧ @IsTotal X q := by 
+      #check Zorns_lemma
+      #check WellFoundedLT.partialOrder
+      -- 好像不能直接用到Zorn's lemma 的结论？
+      -- 用了类似的证明方法：
+      -- 用 WellFoundedLT.partialOrder 搞出一个从p出发，没有strict upper bound 的链
+      -- 使用这条链所有元素的union作为q,证明q是total的
+      -- 如果直接用 Zorn's lemma 的话确实能
+
+      sorry
 
 -- /-- Exercise 8.5.17: Use Zorn's lemma to reprove Exercise 8.4.2 -/
 -- theorem exists_set_singleton_intersect' {I U : Type} {X : I → Set U}
