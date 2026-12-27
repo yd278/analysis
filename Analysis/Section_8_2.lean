@@ -44,7 +44,7 @@ noncomputable abbrev Sum {X:Type} (f: X → ℝ) : ℝ := if h: AbsConvergent f 
 
 theorem Sum.of_finite {X:Type} [hX:Finite X] (f:X → ℝ) : Sum f = ∑ x ∈ @Finset.univ X (Fintype.ofFinite X), f x := by
   have : ¬ AbsConvergent f := by
-    by_contra!; choose g hg _ using this
+    by_contra; choose g hg _ using this
     rw [←hg.finite_iff, ←not_infinite_iff_finite] at hX; apply hX; infer_instance
   simp [Sum, this, hX]
 
@@ -112,8 +112,9 @@ theorem sum_of_sum_of_AbsConvergent_nonneg {f:ℕ × ℕ → ℝ} (hf:AbsConverg
     set N := (X.image g').max' (by simp [nonempty_iff_ne_empty, hX])
     have hpartial : (f ∘ g:Series).partial N ≤ L := by
       have := partial_le_sum_of_nonneg hnonneg hgconv N
-      simp[L]; convert this;symm
-      exact sum_of_converges h_comp_conv
+      simp[L]; convert this
+      . simp
+      rw[sum_of_converges h_comp_conv]
     apply le_trans' hpartial
     simp[Series.partial]
     have hcong :   ∑ x ∈ X.image g', f (g x) = ∑ p ∈ X, f p := by
@@ -432,8 +433,8 @@ theorem AbsConvergent'.countable_supp {X:Type} {f:X → ℝ} (hf: AbsConvergent'
         simp_rw[AtMostCountable.iff] at hA ⊢ 
         simp_rw[Set.countable_coe_iff] at hA ⊢ 
         rwa[Set.countable_iUnion_iff]
-      convert hres
-      ext x; simp
+      convert hres with x
+      simp
       constructor
       . intro hfx
         replace hfx : |f x| > 0 := by simpa
@@ -602,7 +603,7 @@ theorem Filter.Eventually.int_natCast_atTop (p: ℤ → Prop) :
 theorem Filter.Tendsto.int_natCast_atTop {R:Type} (f: ℤ → R) (l: Filter R) :
 atTop.Tendsto f l ↔ atTop.Tendsto (f ∘ Nat.cast) l := by
   simp [tendsto_iff_eventually]
-  peel with p h
+  congr! with p h
   simp [←eventually_atTop]
   convert Eventually.int_natCast_atTop _
 
@@ -687,7 +688,7 @@ theorem Sum'.add {X:Type} {f g:X → ℝ} (hf: AbsConvergent' f) (hg: AbsConverg
     have hconv : AbsConvergent' (f + g) := by
       use U+V
       simp[mem_upperBounds]
-      intro A;specialize_all A
+      intro A; specialize hU A; specialize hV A 
       calc 
         _ ≤ ∑ x ∈ A, (|f x| + |g x|) := by apply sum_le_sum; intro x hx; apply abs_add_le
         _ ≤ _ := by rw[sum_add_distrib];linarith
@@ -699,7 +700,7 @@ theorem Sum'.add {X:Type} {f g:X → ℝ} (hf: AbsConvergent' f) (hg: AbsConverg
       rw[AtMostCountable.iff] at hfA hgA ⊢ 
       have := And.intro hfA hgA
       replace := Set.countable_union.mpr this
-      convert this
+      simp; congr!
     have hAf : ∀ x ∉ A, f x = 0 := by grind
     have hAg : ∀ x ∉ A, g x = 0 := by grind
     have hAs : ∀ x ∉ A, (f+g) x = 0 := by
@@ -733,8 +734,10 @@ lemma Sum.smul {X:Type} {f:X → ℝ} (hf: AbsConvergent f) (c: ℝ) (hsmul: Abs
       exact this.2
     apply convergesTo_uniq hsum_smul'
     have := hsum.smul (c:=c)
-    rw[smul_coe] at this
+    rw[smul_coe] at this 
     convert this
+    simp
+
 theorem Sum'.smul {X:Type} {f:X → ℝ} (hf: AbsConvergent' f) (c: ℝ) :
   AbsConvergent' (c • f) ∧ Sum' (c • f) = c * Sum' f := by
     have hf' := hf
@@ -968,6 +971,7 @@ lemma Finset.sum_le_sum_of_seen {u : ℕ → ℕ} (hu : Injective u) (T : Finset
         exact hf x
     _ = ∑ i : Fin J, f (u i) := by
       simp [e]
+      congr
 
 lemma abs_partial_bound_of_eventually_neg {a : ℕ → ℝ} {u : ℕ → ℕ} {K : ℕ} {L : ℝ}
     (hpartial_ge : ∀ {j : ℕ}, K < j → L ≤ ∑ i : Fin j, a (u i))
@@ -1138,7 +1142,7 @@ theorem permute_convergesTo_of_divergent {a: ℕ → ℝ} (ha: (a:Series).conver
       Infinite {n ∈ A | ∀ i : Fin j, n ≠ n' i} := by
     rw [Set.infinite_coe_iff] at hA ⊢
     have hseen : Set.Finite {n | ∃ i : Fin j, n' i = n} := by
-      simpa using Set.finite_range (fun i : Fin j ↦ n' i)
+      exact Set.finite_range (fun i : Fin j ↦ n' i)
     have hdiff : (A \ {n | ∃ i : Fin j, n' i = n}).Infinite := hA.diff hseen
     convert hdiff using 1
     ext n
@@ -1398,7 +1402,7 @@ theorem permute_diverges_of_divergent {a: ℕ → ℝ} (ha: (a:Series).converges
   have havail (A : Set ℕ) (hA : Infinite A) (j : ℕ) :
       ({n ∈ A | ∀ i : Fin j, n ≠ u i} : Set ℕ).Nonempty := by
     have hseen : Set.Finite {n | ∃ i : Fin j, u i = n} := by
-      simpa using Set.finite_range (fun i : Fin j ↦ u i)
+      exact Set.finite_range (fun i : Fin j ↦ u i)
     have hdiff := (Set.infinite_coe_iff.mp hA).diff hseen
     have heq : A \ {n | ∃ i : Fin j, u i = n} =
         {n ∈ A | ∀ i : Fin j, n ≠ u i} := by
@@ -1504,14 +1508,14 @@ theorem permute_diverges_of_divergent {a: ℕ → ℝ} (ha: (a:Series).converges
     · apply hplus_inf
       exact hbounded A_plus hx (by
         intro j hj
-        rw [hu, if_pos]
+        rw [hu, ite_eq_left]
         rcases hchoice j with h | h
         · exact h.1
         · exact False.elim (not_lt_of_ge (show 0 ≤ a (u j) from hj) (show a (u j) < 0 from h.2.1)))
     · apply hminus_inf
       exact hbounded A_minus (lt_of_not_ge hx) (by
         intro j hj
-        rw [hu, if_neg]
+        rw [hu, ite_eq_right]
         rcases hchoice j with h | h
         · exact False.elim (not_lt_of_ge (show 0 ≤ a (u j) from h.2.1) (show a (u j) < 0 from hj))
         · exact not_lt.mpr h.1)
@@ -1538,10 +1542,10 @@ theorem permute_diverges_of_divergent {a: ℕ → ℝ} (ha: (a:Series).converges
       rw [hPstep, hCstep]
       rcases hchoice j with h | h
       · have hpos : 0 ≤ a (u j) := h.2.1
-        rw [if_neg (not_lt.mpr hpos), add_zero]
+        rw [ite_eq_right (not_lt.mpr hpos), add_zero]
         linarith
       · have hneg : a (u j) < 0 := h.2.1
-        rw [if_pos hneg, Nat.cast_add, Nat.cast_one]
+        rw [ite_eq_left hneg, Nat.cast_add, Nat.cast_one]
         linarith [hab (u j), h.1]
   have hCtop : Tendsto C atTop atTop := by
     apply hCmono.tendsto_atTop_atTop
@@ -1562,9 +1566,9 @@ theorem permute_diverges_of_divergent {a: ℕ → ℝ} (ha: (a:Series).converges
     exact (not_le_of_gt (hbound J)) this
   have hPtop : Tendsto P atTop atTop := by
     apply tendsto_atTop_mono hlower
-    simpa only [sub_eq_add_neg] using
-      tendsto_atTop_add_const_right atTop (-B)
-        (tendsto_natCast_atTop_atTop.comp hCtop)
+    have := tendsto_atTop_add_const_right atTop (-B) (tendsto_natCast_atTop_atTop.comp hCtop)
+    simp only [← sub_eq_add_neg] at this
+    exact this
   refine ⟨u, ⟨hinj, hsurj⟩, ?_⟩
   rw [EReal.tendsto_coe_nhds_top_iff, Filter.Tendsto.int_natCast_atTop]
   convert hPtop.comp (tendsto_add_atTop_nat 1) using 1

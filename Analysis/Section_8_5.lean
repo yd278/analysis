@@ -769,7 +769,7 @@ def empty_set_linear_order [h₀: LE Empty] : Decidable (∃ h : LinearOrder Emp
 
 def empty_set_well_order [h₀: LT Empty]: Decidable (Nonempty (WellFoundedLT Empty)) := by
   apply isTrue
-  exact ⟨⟨⟨fun x => x.elim⟩⟩⟩
+  exact ⟨⟨fun x => x.elim⟩⟩
 
 /-- Exercise 8.5.2 -/
 example : ∃ (X:Type) (h₀: LE X), (∀ x:X, x ≤ x) ∧ (∀ x y:X, x ≤ y → y ≤ x → x = y) ∧ ¬ (∀ x y z:X, x ≤ y → y ≤ z → x ≤ z) := by
@@ -970,6 +970,7 @@ instance Lex'.partialOrder {X Y: Type} [PartialOrder X] [PartialOrder Y] : Parti
     have hx : x = x' := hxy.1
     have hy : y = y' := by order
     simp[hx,hy]
+    rfl
 
   le_trans := by
     intro ⟨x1,y1⟩ ⟨x2,y2⟩ ⟨x3,y3⟩    

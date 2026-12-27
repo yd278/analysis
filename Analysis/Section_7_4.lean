@@ -218,12 +218,11 @@ theorem Series.absConverges_of_permute {a:ℕ → ℝ} (ha : (a:Series).absConve
   have hM'_pos : M' ≥ 0 := by linarith
   have why : (Finset.Iic M'.toNat).image f ⊇ .Iic N.toNat := by
     lift M' to ℕ using hM'_pos
-    simp[Superset,Subset]
-    intro a ha ;use (finv a)
-    split_ands; grind
-    simp[finv]
-    apply Function.invFun_eq
-    apply hf.surjective
+    intro a ha 
+    simp;use (finv a)
+    simp at ha hM'
+    refine ⟨ (hM _ ha).trans hM', Function.rightInverse_invFun hf.surjective a⟩ 
+
   set X : Finset ℕ := (Finset.Iic M'.toNat).image f \ .Iic N.toNat
   have claim : ∑ m ∈ .Iic M'.toNat, a (f m) = ∑ n ∈ .Iic N.toNat, a n + ∑ n ∈ X, a n := calc
     _ = ∑ n ∈ (Finset.Iic M'.toNat).image f , a n := by
@@ -607,8 +606,8 @@ theorem Series.absConverges_of_permute' {a:ℕ → ℝ} (ha : (a:Series).absConv
         grind;grind
       have hangconv : (ang:Series).converges := by
         have hsub := (Series.sub habsconv (converges_of_absConverges ha)).1
-        convert hsub with n
-        rw[sub_coe]
+        rw[sub_coe] at hsub
+        exact hsub
       have hangf := converges_of_permute_nonneg hang hangconv hf
       split_ands
       . have := haabsf.1
@@ -619,11 +618,11 @@ theorem Series.absConverges_of_permute' {a:ℕ → ℝ} (ha : (a:Series).absConv
         simp
       have hsub : (a:Series).sum = (aabs:Series).sum - (ang:Series).sum := by
         have := (Series.sub habsconv hangconv).2
-        convert this with x
-        rw[sub_coe]
-        split_ifs with hx
-        . simp[hx,aabs,ang]
-        simp;tauto
+        rw[← this,sub_coe]
+        congr;ext n;simp
+        split_ifs with hn
+        . simp[aabs,ang]
+        rfl
       rw[hsub]
       rw[hangf.2,haabsf.2]
       have := (Series.sub haabsf.1 hangf.1).2

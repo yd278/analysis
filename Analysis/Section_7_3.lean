@@ -332,7 +332,7 @@ theorem Series.nonneg_sum_zero {a:ℕ → ℝ} (ha: (a:Series).nonneg) (hconv: (
   have hp0 :  s.partial = fun n ↦ 0 := by
     ext n
     by_cases hn : n ≥ 0
-    . induction' n,hn using Int.le_induction with k hk hind
+    . induction' n,hn using Int.leInduction with k hk hind
       . unfold Series.partial;simp[s,ha]
       rw[partial_succ',hind]
       simp[s, show 0 ≤ k+1 by omega,ha]

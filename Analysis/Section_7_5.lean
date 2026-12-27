@@ -173,7 +173,7 @@ theorem Series.ratio_ineq {c:ℤ → ℝ} (m:ℤ) (hpos: ∀ n ≥ m, c n > 0) :
     have hac : ∀ n ≥ (N + 1), c n > A * r^n := by
       simp [ra] at hra
       intro n hn
-      induction' n,hn using Int.le_induction with k hk hind
+      induction' n,hn using Int.leInduction with k hk hind
       . 
         simp[A]
         rw[zpow_add_one₀ (by grind)]
@@ -252,7 +252,7 @@ theorem Series.ratio_ineq {c:ℤ → ℝ} (m:ℤ) (hpos: ∀ n ≥ m, c n > 0) :
   have hA : 0 < A := by specialize hpos N (by omega); positivity
   have why2 (n:ℤ) (hn: n ≥ N) : c n ≤ A * (L+ε)^n := by
     unfold A;rw[mul_assoc, ← zpow_add₀ (by grind)]
-    induction' n, hn using Int.le_induction with k hk hind
+    induction' n, hn using Int.leInduction with k hk hind
     . simp
     specialize this k (by omega)
     rw[div_le_iff₀ (by apply hpos; omega)] at this
@@ -285,11 +285,14 @@ theorem Series.ratio_ineq {c:ℤ → ℝ} (m:ℤ) (hpos: ∀ n ≥ m, c n > 0) :
     _ = (L+ε:ℝ) := by
       simp; convert one_mul _
       apply Tendsto.limsup_eq
-      convert Tendsto.comp (f := fun n:ℤ ↦ (A ^ (n:ℝ)⁻¹)) (g := fun x:ℝ ↦ (x:EReal)) (y := nhds 1) _ _
-      . apply continuous_coe_real_ereal.tendsto'; norm_num
-      convert Tendsto.comp (f := fun n:ℤ ↦ (n:ℝ)⁻¹) (g := fun x:ℝ ↦ A^x) (y := nhds 0) _ _
-      . apply (continuous_const_rpow (by positivity)).tendsto'; simp
-      exact tendsto_inv_atTop_zero.comp tendsto_intCast_atTop_atTop
+      have h1 : Tendsto (fun n:ℤ ↦ (n:ℝ)⁻¹) atTop (nhds 0) :=
+        tendsto_inv_atTop_zero.comp tendsto_intCast_atTop_atTop
+      have h2 : Tendsto (fun n:ℤ ↦ A ^ (n:ℝ)⁻¹) atTop (nhds 1) := by
+        have := ((continuous_const_rpow (a := A) (by positivity)).tendsto 0).comp h1
+        simpa [Function.comp_def] using this
+      have h3 : Tendsto (fun n:ℤ ↦ ((A ^ (n:ℝ)⁻¹ : ℝ) : EReal)) atTop (nhds ((1:ℝ):EReal)) :=
+        (continuous_coe_real_ereal.tendsto 1).comp h2
+      simpa using h3
 noncomputable abbrev Series.zeta_2 := (fun n:ℕ ↦ 1/(n+1:ℝ)^2 :Series)
 
 lemma Series.zeta_2_ratio_converges : Tendsto (fun n ↦ |zeta_2.seq (n + 1)| / |zeta_2.seq n|) atTop (nhds 1) := by
@@ -465,7 +468,7 @@ theorem Series.poly_mul_geom_converges {x:ℝ} (hx: |x|<1) (q:ℝ) : (fun n:ℕ 
       rw[tendsto_congr']; apply tendsto_const_nhds
       unfold EventuallyEq; rw[eventually_atTop]
       use 1; intro n' hn'
-      induction' n',hn' using Int.le_induction with k hk hind
+      induction' n',hn' using Int.leInduction with k hk hind
       . simp[s',s,Series.partial,hx0]
       rw[partial_succ',hind]
       simp[s',s,hx0]

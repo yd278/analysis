@@ -17,8 +17,8 @@ This is a personal study fork of [teorth/analysis](https://github.com/teorth/ana
 
 ## Toolchain & Upstream Sync Notes
 
-- **Lean / Mathlib toolchain**: pinned at `leanprover/lean4:v4.29.0-rc8` (`lakefile.lean` / `lean-toolchain`).
-- **Upstream sync policy**: forked from `teorth/analysis` (merge base `5cadde6`), with untouched upcoming sections (`8.5–11.10` and `Appendix A.4`) selectively synced to `a19a5bf` (the last upstream commit on `v4.29.0-rc8`) to pick up exercise statement bugfixes while avoiding toolchain-upgrade churn on completed chapters.
+- **Lean / Mathlib toolchain**: aligned with upstream `leanprover/lean4:v4.36.0` (`lakefile.lean` / `lean-toolchain`).
+- **Upstream sync**: synced with `teorth/analysis` (`d0955f4`).
 
 ---
 
