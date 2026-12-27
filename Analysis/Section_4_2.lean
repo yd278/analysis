@@ -74,11 +74,11 @@ abbrev Rat.formalDiv (a b:ℤ) : Rat :=
 
 infix:100 " // " => Rat.formalDiv
 
-/-- Definition 4.2.1 (Rationals) -/
+/-- Definition 4.2.1 (Rationals, equality) -/
 theorem Rat.eq (a c:ℤ) {b d:ℤ} (hb: b ≠ 0) (hd: d ≠ 0): a // b = c // d ↔ a * d = c * b := by
   simp [formalDiv, hb, hd, Quotient.eq, PreRat.instSetoid]
 
-/-- Definition 4.2.1 (Rationals) -/
+/-- Definition 4.2.1 (Rationals, existence of a representation) -/
 theorem Rat.eq_diff (n:Rat) : ∃ a b, b ≠ 0 ∧ n = a // b := by
   apply Quotient.ind _ n; intro ⟨ a, b, h ⟩
   refine ⟨ a, b, h, ?_ ⟩
@@ -118,7 +118,7 @@ instance Rat.add_inst : Add Rat where
 /-- Definition 4.2.2 (Addition of rationals) -/
 theorem Rat.add_eq (a c:ℤ) {b d:ℤ} (hb: b ≠ 0) (hd: d ≠ 0) :
     (a // b) + (c // d) = (a*d + b*c) // (b*d) := by
-  convert Quotient.lift₂_mk _ _ _ _ <;> simp [hb, hd]
+  simp only [formalDiv, hb, hd, ne_eq, not_false_eq_true, ↓reduceDIte]; rfl
 
 /-- Lemma 4.2.3 (Multiplication well-defined) -/
 instance Rat.mul_inst : Mul Rat where
@@ -144,7 +144,7 @@ instance Rat.mul_inst : Mul Rat where
 /-- Definition 4.2.2 (Multiplication of rationals) -/
 theorem Rat.mul_eq (a c:ℤ) {b d:ℤ} (hb: b ≠ 0) (hd: d ≠ 0) :
     (a // b) * (c // d) = (a*c) // (b*d) := by
-  convert Quotient.lift₂_mk _ _ _ _ <;> simp [hb, hd]
+  simp only [formalDiv, hb, hd, ne_eq, not_false_eq_true, ↓reduceDIte]; rfl
 
 /-- Lemma 4.2.3 (Negation well-defined) -/
 instance Rat.neg_inst : Neg Rat where
@@ -233,7 +233,7 @@ lemma Rat.inv_eq (a:ℤ) {b:ℤ} (hb: b ≠ 0) : (a // b)⁻¹ = b // a := by
 @[simp]
 theorem Rat.inv_zero : (0:Rat)⁻¹ = 0 := rfl
 
-/-- Proposition 4.2.4 (laws of algebra) / Exercise 4.2.3 -/
+/-- Proposition 4.2.4 (laws of algebra, additive group) / Exercise 4.2.3 -/
 instance Rat.addGroup_inst : AddGroup Rat :=
 AddGroup.ofLeftAxioms (by
   -- this proof is written to follow the structure of the original text.
@@ -267,7 +267,7 @@ AddGroup.ofLeftAxioms (by
     assumption'
  )
 
-/-- Proposition 4.2.4 (laws of algebra) / Exercise 4.2.3 -/
+/-- Proposition 4.2.4 (laws of algebra, additive commutative group) / Exercise 4.2.3 -/
 instance Rat.instAddCommGroup : AddCommGroup Rat where
   add_comm := by
     intro a b
@@ -279,7 +279,7 @@ instance Rat.instAddCommGroup : AddCommGroup Rat where
     simp;tauto
     assumption'
 
-/-- Proposition 4.2.4 (laws of algebra) / Exercise 4.2.3 -/
+/-- Proposition 4.2.4 (laws of algebra, commutative monoid) / Exercise 4.2.3 -/
 instance Rat.instCommMonoid : CommMonoid Rat where
   mul_comm := by
     intro a b
@@ -314,7 +314,7 @@ instance Rat.instCommMonoid : CommMonoid Rat where
     all_goals
       simp[ha]
 
-/-- Proposition 4.2.4 (laws of algebra) / Exercise 4.2.3 -/
+/-- Proposition 4.2.4 (laws of algebra, commutative ring) / Exercise 4.2.3 -/
 instance Rat.instCommRing : CommRing Rat where
   left_distrib := by
     intro a b c
@@ -398,7 +398,7 @@ instance Rat.instDivInvMonoid : DivInvMonoid Rat where
 
 theorem Rat.div_eq (q r:Rat) : q/r = q * r⁻¹ := by rfl
 
-/-- Proposition 4.2.4 (laws of algebra) / Exercise 4.2.3 -/
+/-- Proposition 4.2.4 (laws of algebra, field) / Exercise 4.2.3 -/
 instance Rat.instField : Field Rat where
   exists_pair_ne := by
     use 1,2
@@ -430,7 +430,7 @@ instance Rat.instField : Field Rat where
 example : (3//4) / (5//6) = 9 // 10 := by
   rw[Rat.div_eq,Rat.inv_eq,Rat.mul_eq,Rat.eq] <;> simp
 
-/-- Definition of subtraction -/
+/-- Definition of subtraction (rationals). -/
 theorem Rat.sub_eq (a b:Rat) : a - b = a + (-b) := by rfl
 
 def Rat.coe_int_hom : ℤ →+* Rat where
@@ -536,11 +536,11 @@ theorem Rat.not_pos_and_neg (x:Rat) : ¬(x.isPos ∧ x.isNeg) := by
   simp at hpab 
   omega
 
-/-- Definition 4.2.8 (Ordering of the rationals) -/
+/-- Definition 4.2.8 (Ordering of the rationals, strict) -/
 instance Rat.instLT : LT Rat where
   lt x y := (x-y).isNeg
 
-/-- Definition 4.2.8 (Ordering of the rationals) -/
+/-- Definition 4.2.8 (Ordering of the rationals, non-strict) -/
 instance Rat.instLE : LE Rat where
   le x y := (x < y) ∨ (x = y)
 

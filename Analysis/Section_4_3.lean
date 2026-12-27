@@ -40,12 +40,13 @@ namespace Section_4_3
 /-- Definition 4.3.1 (Absolute value) -/
 abbrev abs (x:ℚ) : ℚ := if x > 0 then x else (if x < 0 then -x else 0)
 
+/-- Definition 4.3.1 (Absolute value) (positive case) -/
 theorem abs_of_pos {x: ℚ} (hx: 0 < x) : abs x = x := by grind
 
-/-- Definition 4.3.1 (Absolute value) -/
+/-- Definition 4.3.1 (Absolute value) (negative case) -/
 theorem abs_of_neg {x: ℚ} (hx: x < 0) : abs x = -x := by grind
 
-/-- Definition 4.3.1 (Absolute value) -/
+/-- Definition 4.3.1 (Absolute value) (zero case) -/
 theorem abs_of_zero : abs 0 = 0 := rfl
 
 /--
@@ -68,7 +69,7 @@ theorem abs_eq_abs (x: ℚ) : abs x = |x| := by
 abbrev dist (x y : ℚ) := |x - y|
 
 /--
-  Definition 4.2 (Distance).
+  Definition 4.3.2 (Distance).
   We avoid the Mathlib notion of distance here because it is real-valued.
 -/
 theorem dist_eq (x y: ℚ) : dist x y = |x-y| := rfl
@@ -139,7 +140,7 @@ theorem abs_neg (x:ℚ) : |-x| = |x| := by simp
 /-- Proposition 4.3.3(e) / Exercise 4.3.1 -/
 theorem dist_nonneg (x y:ℚ) : dist x y ≥ 0 := by simp
 
-/-- Proposition 4.3.3(e) / Exercise 4.3.1 -/
+/-- Proposition 4.3.3(e) (vanishing iff equal) / Exercise 4.3.1 -/
 theorem dist_eq_zero_iff (x y:ℚ) : dist x y = 0 ↔ x = y := by
   simp;grind
 
@@ -214,7 +215,7 @@ theorem close_trans {ε δ x y z:ℚ} (hxy: ε.Close x y) (hyz: δ.Close y z) :
         _ ≤ |x - y| + |y - z| := by exact this
         _ ≤ _ := by simp[add_le_add hxy hyz]
 
-/-- Proposition 4.3.7(d) / Exercise 4.3.2 -/
+/-- Proposition 4.3.7(d) (addition) / Exercise 4.3.2 -/
 theorem add_close {ε δ x y z w:ℚ} (hxy: ε.Close x y) (hzw: δ.Close z w) :
     (ε + δ).Close (x+z) (y+w) := by
       unfold Rat.Close at *
@@ -228,7 +229,7 @@ theorem add_close {ε δ x y z w:ℚ} (hxy: ε.Close x y) (hzw: δ.Close z w) :
         _ <= |a| + |b| := abs_add _ _
         _ <= _ := add_le_add hxy hzw
 
-/-- Proposition 4.3.7(d) / Exercise 4.3.2 -/
+/-- Proposition 4.3.7(d) (subtraction) / Exercise 4.3.2 -/
 theorem sub_close {ε δ x y z w:ℚ} (hxy: ε.Close x y) (hzw: δ.Close z w) :
     (ε + δ).Close (x-z) (y-w) := by
       unfold Rat.Close at *
@@ -326,12 +327,12 @@ theorem close_mul_mul' {ε δ x y z w:ℚ} (hxy: ε.Close x y) (hzw: δ.Close z 
         _ <= |a| * |z| + |b| * |y| := by simp
         _ <= ε * |z| + δ * |y| := by gcongr
 
-/-- Definition 4.3.9 (exponentiation).  Here we use the Mathlib definition.-/
+/-- Definition 4.3.9 (exponentiation) (base case).  Here we use the Mathlib definition. -/
 lemma pow_zero (x:ℚ) : x^0 = 1 := _root_.pow_zero x
 
 example : (0:ℚ)^0 = 1 := pow_zero 0
 
-/-- Definition 4.3.9 (exponentiation).  Here we use the Mathlib definition.-/
+/-- Definition 4.3.9 (exponentiation) (inductive step).  Here we use the Mathlib definition. -/
 lemma pow_succ (x:ℚ) (n:ℕ) : x^(n+1) = x^n * x := _root_.pow_succ x n
 
 /-- Proposition 4.3.10(a) (Properties of exponentiation, I) / Exercise 4.3.3 -/

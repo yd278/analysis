@@ -20,10 +20,10 @@ Main constructions and results of this section:
 
 namespace Chapter6
 
-/-- Definition 6.3.1 -/
+/-- Definition 6.3.1 (supremum of a sequence) -/
 noncomputable abbrev Sequence.sup (a:Sequence) : EReal := sSup { x | ∃ n ≥ a.m, x = a n }
 
-/-- Definition 6.3.1 -/
+/-- Definition 6.3.1 (infimum of a sequence) -/
 noncomputable abbrev Sequence.inf (a:Sequence) : EReal := sInf { x | ∃ n ≥ a.m, x = a n }
 lemma example_6_3_3_seq_eq_set {a:Sequence} (ha : a = ((fun (n:ℕ) ↦ (-1:ℝ)^(n+1)):Sequence)) :
     { x | ∃ n ≥ a.m, x = (a n:EReal)} = {1, -1} := by
@@ -263,7 +263,7 @@ theorem Sequence.sup_le_upper {a:Sequence} {M:EReal} (h: ∀ n ≥ a.m, a n ≤ 
   specialize h n hn
   simpa[hnx]
 
-/-- Proposition 6.3.6 (Least upper bound property) / Exercise 6.3.2 -/
+/-- Proposition 6.3.6 (c) (Least upper bound property) / Exercise 6.3.2 -/
 theorem Sequence.exists_between_lt_sup {a:Sequence} {y:EReal} (h: y < a.sup ) :
     ∃ n ≥ a.m, y < a n ∧ a n ≤ a.sup := by
       obtain ⟨y,rfl⟩ |rfl |rfl := y.def 
@@ -305,7 +305,7 @@ theorem Sequence.inf_ge_lower {a:Sequence} {M:EReal} (h: ∀ n ≥ a.m, a n ≥ 
   specialize h n hn
   simpa[hnx]
 
-/-- Remark 6.3.7 -/
+/-- Remark 6.3.7 (c) -/
 theorem Sequence.exists_between_gt_inf {a:Sequence} {y:EReal} (h: y > a.inf ) :
     ∃ n ≥ a.m, y > a n ∧ a n ≥ a.inf := by
       obtain ⟨y,rfl⟩ |rfl |rfl := y.def 
@@ -391,7 +391,7 @@ theorem Sequence.convergent_of_monotone {a:Sequence} (hbound: a.BddAbove) (hmono
       choose L hL hLs using tends_to_of_monotone hbound hmono 
       use L
 
-/-- Proposition 6.3.8 / Exercise 6.3.3 -/
+/-- Proposition 6.3.8 (b) / Exercise 6.3.3 -/
 theorem Sequence.lim_of_monotone {a:Sequence} (hbound: a.BddAbove) (hmono: a.IsMonotone) :
     lim a = a.sup := by
       choose L hL hLs using tends_to_of_monotone hbound hmono 
@@ -506,7 +506,7 @@ theorem Sequence.bounded_iff_convergent_of_antitone {a:Sequence} (ha: a.IsAntito
       intro h
       refine convergent_of_antitone h.2 ha
 
-/-- Example 6.3.9 -/
+/-- Example 6.3.9 (a) -/
 noncomputable abbrev Example_6_3_9 (n:ℕ) := ⌊ Real.pi * 10^n ⌋ / (10:ℝ)^n
 
 /-- Example 6.3.9 -/
@@ -569,7 +569,7 @@ example : lim (Example_6_3_9:Sequence) ≤ 4 := by
     rfl
   simpa using hle
 
-/-- Proposition 6.3.1-/
+/-- Proposition 6.3.1 -/
 theorem lim_of_exp {x:ℝ} (hpos: 0 < x) (hbound: x < 1) :
     ((fun (n:ℕ) ↦ x^n):Sequence).Convergent ∧ lim ((fun (n:ℕ) ↦ x^n):Sequence) = 0 := by
   -- This proof is written to follow the structure of the original text.

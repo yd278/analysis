@@ -17,6 +17,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Test build and preview tooling
+        run: python3 -m unittest discover -s tests
+
       - uses: leanprover/lean-action@v1
         with:
           build: false
@@ -33,8 +36,35 @@ jobs:
           path: .lake
           key: lake-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}-${{ hashFiles('lake-manifest.json') }}-${{ github.sha }}
           restore-keys: lake-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}-${{ hashFiles('lake-manifest.json') }}
+      - name: Remove corrupt cached packages
+        run: |
+          if [ -d .lake/packages ]; then
+            find .lake/packages -mindepth 1 -maxdepth 1 -type d | while read -r package; do
+              if ! git -C "$package" rev-parse HEAD >/dev/null 2>&1; then
+                echo "Removing corrupt cached package: $package"
+                rm -rf "$package"
+              fi
+            done
+          fi
       - name: Build project
         run: lake build
+      # doc-gen runs many processes in parallel and can exceed the
+      # runner's RAM, so give it swap space to fall back on. Lake also
+      # spawns git subprocesses from a very large process, which the
+      # default overcommit heuristic can refuse (ENOMEM), so allow it.
+      - name: Add swap space and allow memory overcommit
+        run: |
+          sudo sysctl -w vm.overcommit_memory=1
+          SWAPFILE=/mnt/swapfile
+          mountpoint -q /mnt || SWAPFILE=/swapfile
+          sudo swapoff -a
+          sudo rm -f /mnt/swapfile /swapfile
+          sudo fallocate -l 16G "$SWAPFILE"
+          sudo chmod 600 "$SWAPFILE"
+          sudo mkswap "$SWAPFILE"
+          sudo swapon "$SWAPFILE"
+          free -h
+          df -h / /mnt
       - name: Build doc-gen
         run: lake -R -Kenv=dev build Analysis:docs
       - name: Build book
@@ -52,7 +82,7 @@ jobs:
           find _site/docs -name "*.trace" -delete
           find _site/docs -name "*.hash" -delete
       - name: Save Lake cache
-        if: always()
+        if: success()
         uses: actions/cache/save@v4
         with:
           path: .lake

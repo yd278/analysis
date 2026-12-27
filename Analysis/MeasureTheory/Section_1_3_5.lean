@@ -37,7 +37,7 @@ private lemma unsigned_approx_from_sup {d:ℕ} {f: EuclideanSpace' d → EReal}
       ∃ hg : UnsignedSimpleFunction g, ∀ x, g x ≤ f x ∧ R = hg.integ },
       L - (ε : EReal) < R := by
     by_contra h_all
-    push_neg at h_all
+    push Not at h_all
     have h_le : L ≤ L - (ε : EReal) := by
       conv_lhs => rw [hL_def, UnsignedLebesgueIntegral, LowerUnsignedLebesgueIntegral]
       exact sSup_le fun R hR => h_all R hR
@@ -634,7 +634,7 @@ private lemma RealAbsolutelyIntegrable.smul_indicator {d:ℕ}
     exact h_simple.absolutelyIntegrable_iff'.mp (h_simple.absolutelyIntegrable_iff.mpr (by
       calc Lebesgue_measure (Support (c • E.indicator'))
           ≤ Lebesgue_outer_measure E := Lebesgue_outer_measure.mono (fun x hx => by
-            rw [Support, Set.mem_setOf_eq, Pi.smul_apply, smul_eq_mul] at hx
+            rw [Support, Set.mem_ofPred_eq, Pi.smul_apply, smul_eq_mul] at hx
             by_contra h_not
             exact hx (by rw [Set.indicator'_of_notMem h_not, mul_zero]))
         _ < ⊤ := hfin hc))
@@ -724,7 +724,7 @@ private lemma RealSimpleFunction.approx_by_step_aux {d:ℕ} {g : EuclideanSpace'
     -- Step 3: For each j with v j ≠ 0, A j ⊆ Support g, hence finite measure
     have hA_sub_support : ∀ j, v j ≠ 0 → A j ⊆ Support g := by
       intro j hvj x hx
-      rw [Support, Set.mem_setOf_eq, hg_eq']
+      rw [Support, Set.mem_ofPred_eq, hg_eq']
       simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
       rw [Finset.sum_eq_single j]
       · exact mul_ne_zero hvj (Set.indicator'_of_mem hx ▸ one_ne_zero)
@@ -762,7 +762,7 @@ private lemma RealSimpleFunction.approx_by_step_aux {d:ℕ} {g : EuclideanSpace'
         intro j
         by_cases hvj : v j = 0
         · exact ⟨∅, IsElementary.empty d, fun h => absurd hvj h⟩
-        · have h_tfae := (LebesgueMeasurable.finite_TFAE (A j)).out 0 7
+        · have h_tfae := (LebesgueMeasurable.finite_TFAE (A j)).out 1 8
           have h_approx := h_tfae.mp ⟨hA_meas j, hA_fin j hvj⟩
           obtain ⟨F, hF_elem, hF_bound⟩ :=
             h_approx (↑(δ / (↑n * (|v j| + 1))))
@@ -794,9 +794,9 @@ private lemma RealSimpleFunction.approx_by_step_aux {d:ℕ} {g : EuclideanSpace'
           ((hh_simple.absolutelyIntegrable_iff).mpr (by
             have h_support_sub : Support h ⊆ ⋃ j : Fin n, F j := by
               intro x hx
-              rw [Support, Set.mem_setOf_eq] at hx
+              rw [Support, Set.mem_ofPred_eq] at hx
               rw [Set.mem_iUnion]
-              by_contra h_not; push_neg at h_not; apply hx
+              by_contra h_not; push Not at h_not; apply hx
               rw [hh_def]; simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
               exact Finset.sum_eq_zero fun j _ =>
                 by rw [Set.indicator'_of_notMem (h_not j)]; ring
@@ -1020,11 +1020,11 @@ private lemma Box.scaled_indicator_approx_continuous {d:ℕ} (B : Box d) (c : �
     set ε₀ : ℝ := δ / (2 * |c|) with hε₀_def
     have hε₀ : 0 < ε₀ := div_pos hδ (mul_pos two_pos hc_abs_pos)
     -- Get compact K ⊆ B.toSet with measure(B.toSet \ K) ≤ ε₀
-    have h_tfae_03 := (LebesgueMeasurable.finite_TFAE B.toSet).out 0 3
+    have h_tfae_03 := (LebesgueMeasurable.finite_TFAE B.toSet).out 1 4
     obtain ⟨K, hK_compact, hK_sub, hK_bound⟩ :=
       h_tfae_03.mp ⟨hB_meas, hB_fin⟩ (↑ε₀) (EReal.coe_pos.mpr hε₀)
     -- Get open U ⊇ B.toSet with measure(U \ B.toSet) ≤ ε₀ and finite measure
-    have h_tfae_01 := (LebesgueMeasurable.finite_TFAE B.toSet).out 0 1
+    have h_tfae_01 := (LebesgueMeasurable.finite_TFAE B.toSet).out 1 2
     obtain ⟨U, hU_open, hB_sub_U, hU_fin, hU_diff_bound⟩ :=
       h_tfae_01.mp ⟨hB_meas, hB_fin⟩ (↑ε₀) (EReal.coe_pos.mpr hε₀)
     -- K ⊆ U (since K ⊆ B.toSet ⊆ U)
@@ -1277,7 +1277,7 @@ private lemma RealStepFunction.approx_by_continuous_compact_aux {d:ℕ}
     refine ⟨g, ?_, ?_, ?_, ?_⟩
     -- g is continuous
     · show Continuous g
-      apply continuous_finset_sum
+      apply continuous_finsetSum
       intro B _
       exact hg_cont B
     -- g is compactly supported
@@ -1288,7 +1288,7 @@ private lemma RealStepFunction.approx_by_continuous_compact_aux {d:ℕ}
       · exact isCompact_iUnion (fun B => (hK_compact B))
       · intro x hx
         rw [Set.mem_iUnion] at hx
-        push_neg at hx
+        push Not at hx
         simp only [hg_def]
         exact Finset.sum_eq_zero (fun B _ => hK_support B x (hx B))
     -- g is AI (sum of AI functions)
@@ -1427,7 +1427,7 @@ theorem ComplexAbsolutelyIntegrable.approx_by_continuous_compact {d:ℕ} {f: Euc
     obtain ⟨K_re, hK_re_compact, hK_re_supp⟩ := hg_re_cs
     obtain ⟨K_im, hK_im_compact, hK_im_supp⟩ := hg_im_cs
     refine ⟨K_re ∪ K_im, hK_re_compact.union hK_im_compact, fun x hx => ?_⟩
-    rw [Set.mem_union] at hx; push_neg at hx
+    rw [Set.mem_union] at hx; push Not at hx
     simp only [hg_def, Pi.add_apply, Pi.smul_apply, smul_eq_mul, Real.complex_fun]
     rw [hK_re_supp x hx.1, hK_im_supp x hx.2]
     simp
@@ -1491,7 +1491,7 @@ def LocallyUniformlyConvergesTo {X Y:Type*} [PseudoMetricSpace X] [PseudoMetricS
 /-- Remark 1.3.22 -/
 theorem LocallyUniformlyConvergesTo.iff {d:ℕ} {Y:Type*} [PseudoMetricSpace Y] (f: ℕ → EuclideanSpace' d → Y) (g: EuclideanSpace' d → Y) :
   LocallyUniformlyConvergesTo f g ↔
-  ∀ x₀, ∃ U: Set (EuclideanSpace' d), x₀ ∈ U ∧ IsOpen U → UniformlyConvergesToOn f g U := by sorry
+  ∀ x₀, ∃ U: Set (EuclideanSpace' d), x₀ ∈ U ∧ IsOpen U ∧ UniformlyConvergesToOn f g U := by sorry
 
 def LocallyUniformlyConvergesToOn {X Y:Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y] (f: ℕ → X → Y) (g: X → Y) (S: Set X): Prop :=
   LocallyUniformlyConvergesTo (fun n (x:S) ↦ f n x.val) (fun x ↦ g x.val)
@@ -1513,12 +1513,12 @@ example : PointwiseConvergesTo (fun n (x:EuclideanSpace' 1) ↦ if x.toReal > 0 
 
 example : ¬ LocallyUniformlyConvergesTo (fun n (x:EuclideanSpace' 1) ↦ if x.toReal > 0 then 1 / (n * x.toReal) else 0) (fun x ↦ 0) := by sorry
 
-/-- Theorem 1.3.26 (Egorov's theorem)-/
+/-- Theorem 1.3.26 (Egorov's theorem). -/
 theorem PointwiseAeConvergesTo.locallyUniformlyConverges_outside_small {d:ℕ} {f : ℕ → EuclideanSpace' d → ℂ} {g : EuclideanSpace' d → ℂ}
   (hf: ∀ n, ComplexMeasurable (f n))
   (hfg: PointwiseAeConvergesTo f g)
   (ε : ℝ) (hε : 0 < ε) :
-  ∃ (E: Set (EuclideanSpace' d)), MeasurableSet E ∧
+  ∃ (E: Set (EuclideanSpace' d)), LebesgueMeasurable E ∧
     Lebesgue_measure E ≤ ε ∧
     LocallyUniformlyConvergesToOn f g Eᶜ := by sorry
 
@@ -1526,7 +1526,7 @@ theorem PointwiseAeConvergesTo.locallyUniformlyConverges_outside_small {d:ℕ} {
 example : ∃ (d:ℕ) (f : ℕ → EuclideanSpace' d → ℝ) (g : EuclideanSpace' d → ℝ),
     (∀ n, RealMeasurable (f n)) ∧
     PointwiseAeConvergesTo f g ∧
-    ∀ (E: Set (EuclideanSpace' d)), MeasurableSet E ∧
+    ∀ (E: Set (EuclideanSpace' d)), LebesgueMeasurable E ∧
       Lebesgue_measure E = 0 →
       ¬ LocallyUniformlyConvergesToOn f g Eᶜ := by sorry
 
@@ -1535,7 +1535,7 @@ example : ∃ (d:ℕ) (f : ℕ → EuclideanSpace' d → ℝ) (g : EuclideanSpac
     (∀ n, RealMeasurable (f n)) ∧
     PointwiseAeConvergesTo f g ∧
     ∃ (ε : ℝ) (hε : 0 < ε),
-      ∀ (E: Set (EuclideanSpace' d)), MeasurableSet E ∧
+      ∀ (E: Set (EuclideanSpace' d)), LebesgueMeasurable E ∧
         Lebesgue_measure E ≤ ε →
         ¬ UniformlyConvergesToOn f g Eᶜ := by sorry
 
@@ -1544,40 +1544,42 @@ theorem PointwiseAeConvergesTo.uniformlyConverges_outside_small {d:ℕ} {f : ℕ
   (hf: ∀ n, ComplexMeasurable (f n))
   (hfg: PointwiseAeConvergesTo f g)
   (S: Set (EuclideanSpace' d))
+  (hSm: LebesgueMeasurable S)
   (hS: Lebesgue_measure S < ⊤)
   (ε : ℝ) (hε : 0 < ε) :
-  ∃ (E: Set (EuclideanSpace' d)), MeasurableSet E ∧
+  ∃ (E: Set (EuclideanSpace' d)), LebesgueMeasurable E ∧
     Lebesgue_measure E ≤ ε ∧
-    UniformlyConvergesToOn f g (Sᶜ ∪ E) := by sorry
+    UniformlyConvergesToOn f g (S ∩ Eᶜ) := by sorry
 
 /-- Theorem 1.3.28 (Lusin's theorem) -/
 theorem ComplexAbsolutelyIntegrable.approx_by_continuous_outside_small {d:ℕ} {f : EuclideanSpace' d → ℂ}
   (hf: ComplexAbsolutelyIntegrable f)
   (ε : ℝ) (hε : 0 < ε) :
-  ∃ (g : EuclideanSpace' d → ℂ) (E: Set (EuclideanSpace' d)), ContinuousOn g Eᶜ ∧ MeasurableSet E ∧
+  ∃ (g : EuclideanSpace' d → ℂ) (E: Set (EuclideanSpace' d)), ContinuousOn g Eᶜ ∧ LebesgueMeasurable E ∧
       Lebesgue_measure E ≤ ε ∧
       ∀ x ∉ E, g x = f x := by sorry
 
 /-- Lusin's theorem does not make the original function continuous outside of E -/
 example : ∃ (d:ℕ) (f : EuclideanSpace' d → ℝ),
     RealMeasurable f ∧
-    ∀ (E: Set (EuclideanSpace' d)), MeasurableSet E → Lebesgue_measure E ≤ 1 → ¬ ContinuousOn f Eᶜ := by sorry
+    ∀ (E: Set (EuclideanSpace' d)), LebesgueMeasurable E → Lebesgue_measure E ≤ 1 →
+      ¬ ∀ x ∈ Eᶜ, ContinuousAt f x := by sorry
 
 def LocallyComplexAbsolutelyIntegrable {d:ℕ} (f: EuclideanSpace' d → ℂ) : Prop :=
-  ∀ (S: Set (EuclideanSpace' d)), MeasurableSet S ∧ Bornology.IsBounded S → ComplexAbsolutelyIntegrableOn f S
+  ∀ (S: Set (EuclideanSpace' d)), LebesgueMeasurable S ∧ Bornology.IsBounded S → ComplexAbsolutelyIntegrableOn f S
 
-/-- Exercise 1.3.23 (Lusin's theorem only requires local absolute integrability )-/
+/-- Exercise 1.3.23 (Lusin's theorem only requires local absolute integrability). -/
 theorem LocallyComplexAbsolutelyIntegrable.approx_by_continuous_outside_small {d:ℕ} {f : EuclideanSpace' d → ℂ}
   (hf: LocallyComplexAbsolutelyIntegrable f)
   (ε : ℝ) (hε : 0 < ε) :
-  ∃ (g : EuclideanSpace' d → ℂ) (E: Set (EuclideanSpace' d)), ContinuousOn g Eᶜ ∧ MeasurableSet E ∧
+  ∃ (g : EuclideanSpace' d → ℂ) (E: Set (EuclideanSpace' d)), ContinuousOn g Eᶜ ∧ LebesgueMeasurable E ∧
       Lebesgue_measure E ≤ ε ∧
       ∀ x ∉ E, g x = f x := by sorry
 
 theorem ComplexMeasurable.approx_by_continuous_outside_small {d:ℕ} {f : EuclideanSpace' d → ℂ}
   (hf: ComplexMeasurable f)
   (ε : ℝ) (hε : 0 < ε) :
-  ∃ (g : EuclideanSpace' d → ℂ) (E: Set (EuclideanSpace' d)), ContinuousOn g Eᶜ ∧ MeasurableSet E ∧
+  ∃ (g : EuclideanSpace' d → ℂ) (E: Set (EuclideanSpace' d)), ContinuousOn g Eᶜ ∧ LebesgueMeasurable E ∧
       Lebesgue_measure E ≤ ε ∧
       ∀ x ∉ E, g x = f x := by sorry
 
@@ -1590,7 +1592,7 @@ theorem ComplexMeasurable.iff_pointwiseae_of_continuous {d:ℕ} {f : EuclideanSp
 theorem UnsignedMeasurable.approx_by_continuous_outside_small {d:ℕ} {f : EuclideanSpace' d → EReal}
   (hf: UnsignedMeasurable f) (hfin: AlmostAlways (fun x ↦ f x < ⊤))
   (ε : ℝ) (hε : 0 < ε) :
-  ∃ (g : EuclideanSpace' d → ℝ) (E: Set (EuclideanSpace' d)), ContinuousOn g Eᶜ ∧ MeasurableSet E ∧
+  ∃ (g : EuclideanSpace' d → ℝ) (E: Set (EuclideanSpace' d)), ContinuousOn g Eᶜ ∧ LebesgueMeasurable E ∧
       Lebesgue_measure E ≤ ε ∧
       ∀ x ∉ E, g x = f x := by sorry
 
@@ -1606,6 +1608,6 @@ def BoundedOn {X Y:Type*} [PseudoMetricSpace Y] (f: X → Y) (S: Set X) : Prop :
 theorem ComplexAbsolutelyIntegrable.almost_bounded {d:ℕ} {f : EuclideanSpace' d → ℂ}
   (hf: ComplexAbsolutelyIntegrable f)
   (ε : ℝ) (hε : 0 < ε) :
-  ∃ (E: Set (EuclideanSpace' d)), MeasurableSet E ∧
+  ∃ (E: Set (EuclideanSpace' d)), LebesgueMeasurable E ∧
     Lebesgue_measure E ≤ ε ∧
     BoundedOn f Eᶜ := by sorry

@@ -128,7 +128,7 @@ noncomputable abbrev LIM (a:ℕ → ℚ) : Real :=
 
 theorem LIM_def {a:ℕ → ℚ} (ha: (a:Sequence).IsCauchy) :
     LIM a = Quotient.mk _ (CauchySequence.mk' ha) := by
-  rw [LIM, dif_pos ha]
+  rw [LIM, dite_eq_left ha]
 
 /-- Definition 5.3.1 (Real numbers) -/
 theorem Real.eq_lim (x:Real) : ∃ (a:ℕ → ℚ), (a:Sequence).IsCauchy ∧ x = LIM a := by
@@ -143,11 +143,11 @@ theorem Real.LIM_eq_LIM {a b:ℕ → ℚ} (ha: (a:Sequence).IsCauchy) (hb: (b:Se
   LIM a = LIM b ↔ Sequence.Equiv a b := by
   constructor
   . intro h; replace h := Quotient.exact h
-    rwa [dif_pos ha, dif_pos hb, CauchySequence.equiv_iff] at h
+    rwa [dite_eq_left ha, dite_eq_left hb, CauchySequence.equiv_iff] at h
   intro h; apply Quotient.sound
-  rwa [dif_pos ha, dif_pos hb, CauchySequence.equiv_iff]
+  rwa [dite_eq_left ha, dite_eq_left hb, CauchySequence.equiv_iff]
 
-/--Lemma 5.3.6 (Sum of Cauchy sequences is Cauchy)-/
+/-- Lemma 5.3.6 (Sum of Cauchy sequences is Cauchy). -/
 theorem Sequence.IsCauchy.add {a b:ℕ → ℚ}  (ha: (a:Sequence).IsCauchy) (hb: (b:Sequence).IsCauchy) :
     (a + b:Sequence).IsCauchy := by
   -- This proof is written to follow the structure of the original text.
@@ -163,7 +163,7 @@ theorem Sequence.IsCauchy.add {a b:ℕ → ℚ}  (ha: (a:Sequence).IsCauchy) (hb
   convert Section_4_3.add_close h1 h2
   linarith
 
-/--Lemma 5.3.7 (Sum of equivalent sequences is equivalent)-/
+/-- Lemma 5.3.7 (Sum of equivalent sequences is equivalent, left). -/
 theorem Sequence.add_equiv_left {a a':ℕ → ℚ} (b:ℕ → ℚ) (haa': Equiv a a') :
     Equiv (a + b) (a' + b) := by
   -- This proof is written to follow the structure of the original text.
@@ -177,11 +177,11 @@ theorem Sequence.add_equiv_left {a a':ℕ → ℚ} (b:ℕ → ℚ) (haa': Equiv 
   convert Section_4_3.add_close haa' (Section_4_3.close_refl (b n.toNat))
   simp
 
-/--Lemma 5.3.7 (Sum of equivalent sequences is equivalent)-/
+/-- Lemma 5.3.7 (Sum of equivalent sequences is equivalent, right). -/
 theorem Sequence.add_equiv_right {b b':ℕ → ℚ} (a:ℕ → ℚ) (hbb': Equiv b b') :
     Equiv (a + b) (a + b') := by simp_rw [add_comm]; exact add_equiv_left _ hbb'
 
-/--Lemma 5.3.7 (Sum of equivalent sequences is equivalent)-/
+/-- Lemma 5.3.7 (Sum of equivalent sequences is equivalent). -/
 theorem Sequence.add_equiv {a b a' b':ℕ → ℚ} (haa': Equiv a a')
   (hbb': Equiv b b') :
     Equiv (a + b) (a' + b') :=
@@ -201,9 +201,9 @@ noncomputable instance Real.add_inst : Add Real where
 /-- Definition 5.3.4 (Addition of reals) -/
 theorem Real.LIM_add {a b:ℕ → ℚ} (ha: (a:Sequence).IsCauchy) (hb: (b:Sequence).IsCauchy) :
   LIM a + LIM b = LIM (a + b) := by
-  simp_rw [LIM_def ha, LIM_def hb, LIM_def (Sequence.IsCauchy.add ha hb)]
-  convert Quotient.liftOn₂_mk _ _ _ _ using 1
-  simp [LIM]; grind
+  rw [LIM_def ha, LIM_def hb]
+  change LIM ((CauchySequence.mk' ha : ℕ → ℚ) + (CauchySequence.mk' hb : ℕ → ℚ)) = _
+  simp only [CauchySequence.coe_coe]
 
 
 /-- Proposition 5.3.10 (Product of Cauchy sequences is Cauchy) -/
@@ -245,7 +245,7 @@ theorem Sequence.IsCauchy.mul {a b:ℕ → ℚ}  (ha: (a:Sequence).IsCauchy) (hb
     _ ≥ ε / 2 + ε / 2 := by simp
     _ ≥ _ := by grind
 
-/-- Proposition 5.3.10 (Product of equivalent sequences is equivalent) / Exercise 5.3.2 -/
+/-- Proposition 5.3.10 (Product of equivalent sequences is equivalent, left) / Exercise 5.3.2. -/
 theorem Sequence.mul_equiv_left {a a':ℕ → ℚ} (b:ℕ → ℚ) (hb : (b:Sequence).IsCauchy) (haa': Equiv a a') :
   Equiv (a * b) (a' * b) := by
     rw [equiv_def] at *
@@ -279,11 +279,11 @@ theorem Sequence.mul_equiv_left {a a':ℕ → ℚ} (b:ℕ → ℚ) (hb : (b:Sequ
       rwa[mul_comm,← div_eq_mul_inv,div_le_one hub]
     apply Section_4_3.close_mono htar this
 
-/--Proposition 5.3.10 (Product of equivalent sequences is equivalent) / Exercise 5.3.2 -/
+/-- Proposition 5.3.10 (Product of equivalent sequences is equivalent, right) / Exercise 5.3.2. -/
 theorem Sequence.mul_equiv_right {b b':ℕ → ℚ} (a:ℕ → ℚ)  (ha : (a:Sequence).IsCauchy)  (hbb': Equiv b b') :
   Equiv (a * b) (a * b') := by simp_rw [mul_comm]; exact mul_equiv_left a ha hbb'
 
-/--Proposition 5.3.10 (Product of equivalent sequences is equivalent) / Exercise 5.3.2 -/
+/-- Proposition 5.3.10 (Product of equivalent sequences is equivalent) / Exercise 5.3.2. -/
 theorem Sequence.mul_equiv
   {a b a' b':ℕ → ℚ}
   (ha : (a:Sequence).IsCauchy)
@@ -305,9 +305,9 @@ noncomputable instance Real.mul_inst : Mul Real where
 
 theorem Real.LIM_mul {a b:ℕ → ℚ} (ha: (a:Sequence).IsCauchy) (hb: (b:Sequence).IsCauchy) :
   LIM a * LIM b = LIM (a * b) := by
-  simp_rw [LIM_def ha, LIM_def hb, LIM_def (Sequence.IsCauchy.mul ha hb)]
-  convert Quotient.liftOn₂_mk _ _ _ _ using 1
-  simp [LIM]; grind
+  rw [LIM_def ha, LIM_def hb]
+  change LIM ((CauchySequence.mk' ha : ℕ → ℚ) * (CauchySequence.mk' hb : ℕ → ℚ)) = _
+  simp only [CauchySequence.coe_coe]
 
 instance Real.instRatCast : RatCast Real where
   ratCast := fun q ↦

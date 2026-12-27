@@ -97,8 +97,8 @@ theorem CountablyInfinite.iff_image_inj {A:Type} (X: Set A) : CountablyInfinite 
     refine ⟨ ⟨ Subtype.val ∘ f, ?_ ⟩, ?_ ⟩
     . intro x y hxy; apply hright.injective; simp_all [Subtype.val_inj]
     ext; simp; constructor
-    . intro hx; use g ⟨ _, hx ⟩; simp [hleft _]
-    rintro ⟨ _, rfl ⟩; aesop
+    . intro hx; use g ⟨ _, hx ⟩; exact congrArg Subtype.val (hleft _)
+    rintro ⟨ _, rfl ⟩; exact (f _).property
   intro ⟨ f, hf ⟩
   have := Function.leftInverse_invFun (Function.Embedding.injective f)
   use (Function.invFun f) ∘ Subtype.val; split_ands
@@ -126,7 +126,7 @@ example : CountablyInfinite ((fun n:ℕ ↦ 2*n) '' .univ) := by
   choose x hx using hy.exists_two_nsmul
   simp at hx;use x;simp[hx]
 
-/-- Proposition 8.1.4 (Well ordering principle / Exercise 8.1.2 -/
+/-- Proposition 8.1.4 (Well ordering principle) / Exercise 8.1.2 -/
 theorem Nat.exists_unique_min {X : Set ℕ} (hX : X.Nonempty) :
   ∃! m ∈ X, ∀ n ∈ X, m ≤ n := by
     apply existsUnique_of_exists_of_unique
@@ -408,17 +408,17 @@ theorem CountablyInfinite.union {A:Type} {X Y: Set A} (hX: CountablyInfinite X) 
     rw[countable_iff_exists_surjective]
     use g
 
-/-- Corollary 8.1.11 --/
+/-- Corollary 8.1.11 -/
 theorem Int.countablyInfinite : CountablyInfinite ℤ := by
   -- This proof is written to follow the structure of the original text.
   have h1 : CountablyInfinite {n:ℤ | n ≥ 0} := by
     rw [CountablyInfinite.iff_image_inj]
-    use ⟨ (↑·:ℕ → ℤ), by intro _ _ _; simp_all ⟩
+    use ⟨ (↑·:ℕ → ℤ), Nat.cast_injective ⟩
     ext n; simp; refine ⟨ ?_, by aesop ⟩
     . intro h; use n.toNat; simp [h]
   have h2 : CountablyInfinite {n:ℤ | n ≤ 0} := by
     rw [CountablyInfinite.iff_image_inj]
-    use ⟨ (-↑·:ℕ → ℤ), by intro _ _ _; simp_all ⟩
+    use ⟨ Neg.neg ∘ (↑·:ℕ → ℤ), neg_injective.comp Nat.cast_injective ⟩
     ext n; simp; refine ⟨ ?_, by aesop ⟩
     intro h; use (-n).toNat; simp [h]
   have : CountablyInfinite (.univ : Set ℤ) := by

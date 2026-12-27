@@ -35,7 +35,9 @@ lemma Sequence.pow_eval {a:Sequence} {k: ℕ} {n: ℤ} (hn : n ≥ a.m): (a ^ k)
 
 @[simp]
 lemma Sequence.pow_one (a:Sequence) : a^1 = a := by
-  ext n; rfl; simp only [HPow.hPow, Pow.pow]; split_ifs with h; simp; simp [a.vanish n (by grind)]
+  ext n; rfl; by_cases h : n ≥ a.m
+  · simp [pow_eval h]
+  · rw [(a^1).vanish n (by change n < a.m; grind), a.vanish n (by grind)]
 
 lemma Sequence.pow_succ (a:Sequence) (k:ℕ): a^(k+1) = a^k * a := by
   ext x
@@ -71,7 +73,7 @@ theorem Sequence.lim_of_power_decay {k:ℕ} :
     · simp
   simp [lim_eq, ha', eq_zero_of_pow_eq_zero hlim]
 
-/-- Lemma 6.5.2 / Exercise 6.5.2 -/
+/-- Lemma 6.5.2 (ratio of absolute value less than one) / Exercise 6.5.2 -/
 theorem Sequence.lim_of_geometric {x:ℝ} (hx: |x| < 1) : ((fun (n:ℕ) ↦ x^n):Sequence).TendsTo 0 := by
   wlog hxp : x > 0 
   . 
@@ -100,7 +102,7 @@ theorem Sequence.lim_of_geometric {x:ℝ} (hx: |x| < 1) : ((fun (n:ℕ) ↦ x^n)
   rwa[ans.2] at this
 
 
-/-- Lemma 6.5.2 / Exercise 6.5.2 -/
+/-- Lemma 6.5.2 (ratio one) / Exercise 6.5.2 -/
 theorem Sequence.lim_of_geometric' {x:ℝ} (hx: x = 1) : ((fun (n:ℕ) ↦ x^n):Sequence).TendsTo 1 := by
   intro ε hε
   use 0;simp
@@ -332,7 +334,7 @@ theorem Sequence.lim_of_rat_power_decay {q:ℚ} (hq: q > 0) :
       . simp[hq]
       exact lim_of_power_decay
 
-/-- Exercise 6.5.1 -/
+/-- Exercise 6.5.1 (ii) -/
 theorem Sequence.lim_of_rat_power_growth {q:ℚ} (hq: q > 0) :
     (fun (n:ℕ) ↦ ((n+1:ℝ)^(q:ℝ)):Sequence).Divergent := by
       by_contra! hcon 

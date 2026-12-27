@@ -540,7 +540,7 @@ theorem abs_finite_series_le' {X':Type*} (f: X' → ℝ) (X: Finset X') :
       split_ifs
       simp[f']
 
-/-- Lemma 7.1.13 --/
+/-- Lemma 7.1.13 -/
 theorem finite_series_of_finite_series {XX YY:Type*} (X: Finset XX) (Y: Finset YY)
   (f: XX × YY → ℝ) :
     ∑ x ∈ X, ∑ y ∈ Y, f (x, y) = ∑ z ∈ X.product Y, f z := by
@@ -582,7 +582,7 @@ theorem finite_series_of_finite_series {XX YY:Type*} (X: Finset XX) (Y: Finset Y
       suffices h:  Disjoint (X' ×ˢ  Y) ({x₀} ×ˢ Y) from by convert h
       rw[disjoint_product];tauto
 
-/-- Corollary 7.1.14 (Fubini's theorem for finite series)-/
+/-- Corollary 7.1.14 (Fubini's theorem for finite series). -/
 theorem finite_series_refl {XX YY:Type*} (X: Finset XX) (Y: Finset YY) (f: XX × YY → ℝ) :
     ∑ z ∈ X.product Y, f z = ∑ z ∈ Y.product X, f (z.2, z.1) := by
   set h : Y.product X → X.product Y :=
@@ -1337,7 +1337,7 @@ theorem sum_union_disjoint {n : ℕ} {S : Type*} [Fintype S]
   sorry
 
 /-- {given}`aᵢ` Exercise 7.1.7. Uses {lean}`Fin m` (so {lean}`aᵢ < m`) instead of the book's {lean}`aᵢ ≤ m`;
-  the bound is baked into the type, and {kw (of := «term_<_»)}`<` replaces {kw (of := «term_≤_»)}`≤` to match the 0-indexed shift. -/
+  the bound is baked into the type, and {kw (of := «term_<_»)}`<` replaces {kw! (of := «term_≤_»)}`≤` to match the 0-indexed shift. -/
 theorem sum_finite_col_row_counts {n m : ℕ} (a : Fin n → Fin m) :
     ∑ i, (a i : ℕ) = ∑ j : Fin m, {i : Fin n | j < a i}.toFinset.card := by
   sorry

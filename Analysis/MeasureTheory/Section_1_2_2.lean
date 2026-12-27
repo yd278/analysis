@@ -1,3 +1,4 @@
+import Mathlib.Analysis.Calculus.ContDiff.Defs
 import Analysis.MeasureTheory.Section_1_2_1
 
 /-!
@@ -21,7 +22,7 @@ theorem IsOpen.measurable {d:ℕ} {E: Set (EuclideanSpace' d)} (hE: IsOpen E) : 
   · -- E ⊆ E (reflexivity)
     rfl
   · -- Show m*(E \ E) ≤ ε
-    have h_empty : E \ E = ∅ := Set.diff_self
+    have h_empty : E \ E = ∅ := Set.sdiff_self
     rw [h_empty]
     have h_zero : Lebesgue_outer_measure (∅ : Set (EuclideanSpace' d)) = 0 :=
       Lebesgue_outer_measure.of_empty d
@@ -132,9 +133,9 @@ private lemma IsClosed.measurable_of_bounded {d:ℕ} {E: Set (EuclideanSpace' d)
       have hxy : x = y := Subsingleton.elim x y
       rw [hxy]
       exact hy
-    rw [hEU_eq, Set.diff_self, Lebesgue_outer_measure.of_empty]
+    rw [hEU_eq, Set.sdiff_self, Lebesgue_outer_measure.of_empty]
     exact le_of_lt hε
-  push_neg at hd
+  push Not at hd
   have hd_pos : 0 < d := Nat.pos_of_ne_zero hd
   -- If U \ E is empty, trivial
   by_cases h_diff_empty : U \ E = ∅
@@ -205,8 +206,12 @@ private lemma IsClosed.measurable_of_bounded {d:ℕ} {E: Set (EuclideanSpace' d)
             intro hxi
             exact (hQ_sub hxi).2 hxE
           -- By compactness: set_dist E F_t > 0 (t is nonempty, so F_t is nonempty)
+          have ht_ne : t.Nonempty := Finset.nonempty_iff_ne_empty.mpr ht_empty
+          obtain ⟨i, hi⟩ := ht_ne
+          have hF_nonempty : F_t.Nonempty :=
+            (Box.toSet_nonempty_of_IsDyadic (hQ_dyadic i)).mono (Set.subset_biUnion_of_mem hi)
           have h_sep : set_dist E F_t > 0 :=
-            dist_of_disj_compact_pos E F_t hE_compact hF_compact hE_F_disj
+            dist_of_disj_compact_pos E F_t hE_nonempty hF_nonempty hE_compact hF_compact hE_F_disj
           -- By separation: m*(E ∪ F_t) = m*(E) + m*(F_t)
           have h_add : Lebesgue_outer_measure (E ∪ F_t) =
                        Lebesgue_outer_measure E + Lebesgue_outer_measure F_t :=
@@ -225,7 +230,7 @@ private lemma IsClosed.measurable_of_bounded {d:ℕ} {E: Set (EuclideanSpace' d)
                 exact Set.mem_iUnion_of_mem i hyi
               have hF_sub : (⋃ n, (Q n).toSet) ⊆ U := by
                 rw [← hQ_union]
-                exact Set.diff_subset
+                exact Set.sdiff_subset
               exact hF_sub (this hxF)
           -- So m*(E ∪ F_t) ≤ m*(U) ≤ m*(E) + ε/2
           have h_bound : Lebesgue_outer_measure (E ∪ F_t) ≤ Lebesgue_outer_measure E + ε / 2 := by
@@ -351,7 +356,7 @@ theorem IsClosed.measurable {d:ℕ} {E: Set (EuclideanSpace' d)} (hE: IsClosed E
 
 abbrev IsNull {d:ℕ} (E: Set (EuclideanSpace' d)) : Prop := Lebesgue_outer_measure E = 0
 
-/-- Lemma 1.2.13(iii) (Every null set is Lebesgue measurable).-/
+/-- Lemma 1.2.13(iii) (Every null set is Lebesgue measurable). -/
 theorem IsNull.measurable {d:ℕ} {E: Set (EuclideanSpace' d)} (hE: IsNull E) : LebesgueMeasurable E := by
   -- Strategy: For any ε > 0, since m*(E) = 0, get a box cover with total volume < ε,
   -- then inflate boxes to open sets. The union is open and contains E.
@@ -372,11 +377,11 @@ theorem IsNull.measurable {d:ℕ} {E: Set (EuclideanSpace' d)} (hE: IsNull E) : 
     use ∅
     refine ⟨isOpen_empty, ?_, ?_⟩
     · rw [hE_empty]
-    · simp only [Set.empty_diff]
+    · simp only [Set.empty_sdiff]
       rw [Lebesgue_outer_measure.of_empty]
       exact le_of_lt hε
   -- Now d > 0
-  push_neg at hd
+  push Not at hd
   have hd_pos : 0 < d := Nat.pos_of_ne_zero hd
   -- m*(E) = 0 implies m*(E) ≠ ⊤
   have h_finite : Lebesgue_outer_measure E ≠ ⊤ := by rw [hE]; exact EReal.zero_ne_top
@@ -415,7 +420,7 @@ theorem IsNull.measurable {d:ℕ} {E: Set (EuclideanSpace' d)} (hE: IsNull E) : 
   · -- m*(U \ E) ≤ ε
     -- Key bounds: m*(U \ E) ≤ m*(U) ≤ ∑ |U' n|ᵥ ≤ ∑ (|S n|ᵥ + δ n) ≤ ε'/2 + ε'/2 = ε' ≤ ε
     have h1 : Lebesgue_outer_measure (U \ E) ≤ Lebesgue_outer_measure U :=
-      Lebesgue_outer_measure.mono Set.diff_subset
+      Lebesgue_outer_measure.mono Set.sdiff_subset
     have h2 : Lebesgue_outer_measure U ≤ ∑' n, Lebesgue_outer_measure (interior (U' n).toSet) := by
       have : U = ⋃ n, interior (U' n).toSet := rfl
       rw [this]
@@ -514,7 +519,7 @@ lemma IsNull.subset {d:ℕ} {E F : Set (EuclideanSpace' d)} (hE : IsNull E) (hFE
   rw [hE] at this
   exact le_antisymm this (Lebesgue_outer_measure.nonneg F)
 
-/-- Lemma 1.2.13(iv) (Empty set is measurable).-/
+/-- Lemma 1.2.13(iv) (Empty set is measurable). -/
 theorem LebesgueMeasurable.empty {d:ℕ} : LebesgueMeasurable (∅: Set (EuclideanSpace' d)) :=
 -- use (i) directly
   IsOpen.measurable isOpen_empty
@@ -527,12 +532,12 @@ theorem LebesgueMeasurable.empty' {d:ℕ} : LebesgueMeasurable (∅: Set (Euclid
   · exact isOpen_empty
   constructor
   · exact Set.empty_subset ∅
-  · have h_empty : ∅ \ ∅ = (∅ : Set (EuclideanSpace' d)) := Set.diff_self
+  · have h_empty : ∅ \ ∅ = (∅ : Set (EuclideanSpace' d)) := Set.sdiff_self
     rw [h_empty]
     rw [Lebesgue_outer_measure.of_empty d]
     exact le_of_lt hε
 
-/-- Lemma 1.2.13(vi) (Countable union of measurable sets is measurable).-/
+/-- Lemma 1.2.13(vi) (Countable union of measurable sets is measurable). -/
 theorem LebesgueMeasurable.countable_union {d:ℕ} {E: ℕ → Set (EuclideanSpace' d)} (hE: ∀ n, LebesgueMeasurable (E n)) : LebesgueMeasurable (⋃ n, E n) := by
   -- Use the ε/2^n trick: let ε > 0 be arbitrary
   intro ε hε
@@ -623,9 +628,9 @@ theorem LebesgueMeasurable.complement {d:ℕ} {E: Set (EuclideanSpace' d)} (hE: 
 
   -- Key set-theoretic fact: Eᶜ \ Fₙ = Uₙ \ E
   have h_diff_eq : ∀ n, Eᶜ \ F_n n = U n \ E := fun n => by
-    simp only [F_n, Set.diff_compl]
+    simp only [F_n, Set.sdiff_compl]
     ext x
-    simp only [Set.mem_inter_iff, Set.mem_compl_iff, Set.mem_diff]
+    simp only [Set.mem_inter_iff, Set.mem_compl_iff, Set.mem_sdiff]
     tauto
 
   -- Step 3: Define F = ⋃ Fₙ (F-sigma set)
@@ -633,7 +638,7 @@ theorem LebesgueMeasurable.complement {d:ℕ} {E: Set (EuclideanSpace' d)} (hE: 
 
   -- Step 4: Show m*(Eᶜ \ F) = 0
   have h_diff_F : ∀ n, Eᶜ \ F ⊆ U n \ E := fun n => by
-    have h1 : Eᶜ \ F ⊆ Eᶜ \ F_n n := Set.diff_subset_diff_right (Set.subset_iUnion F_n n)
+    have h1 : Eᶜ \ F ⊆ Eᶜ \ F_n n := Set.sdiff_subset_sdiff_right (Set.subset_iUnion F_n n)
     rw [h_diff_eq n] at h1
     exact h1
 
@@ -646,7 +651,7 @@ theorem LebesgueMeasurable.complement {d:ℕ} {E: Set (EuclideanSpace' d)} (hE: 
     apply le_antisymm
     · -- Show m*(Eᶜ \ F) ≤ 0 by showing it's ≤ 1/(n+1) for all n
       by_contra h_ne
-      push_neg at h_ne
+      push Not at h_ne
       have h_pos : 0 < Lebesgue_outer_measure (Eᶜ \ F) := h_ne
       -- Get a real ε with 0 < ε ≤ m*(Eᶜ \ F)
       obtain ⟨ε, hε_pos, hε_le⟩ : ∃ ε : ℝ, 0 < ε ∧ (ε : EReal) ≤ Lebesgue_outer_measure (Eᶜ \ F) := by
@@ -679,7 +684,7 @@ theorem LebesgueMeasurable.complement {d:ℕ} {E: Set (EuclideanSpace' d)} (hE: 
   -- Step 5: Show Eᶜ = F ∪ (Eᶜ \ F)
   have h_decomp : Eᶜ = F ∪ (Eᶜ \ F) := by
     ext x
-    simp only [Set.mem_union, Set.mem_diff]
+    simp only [Set.mem_union, Set.mem_sdiff]
     constructor
     · intro hx
       by_cases hxF : x ∈ F
@@ -897,7 +902,7 @@ lemma LebesgueMeasurable.closedBall {d : ℕ} (c : EuclideanSpace' d) (r : ℝ) 
     LebesgueMeasurable (Metric.closedBall c r) :=
   Metric.isClosed_closedBall.measurable
 
-/-- Exercise 1.2.7 (Criteria for measurability)-/
+/-- Exercise 1.2.7 (Criteria for measurability). -/
 theorem LebesgueMeasurable.TFAE {d:ℕ} (E: Set (EuclideanSpace' d)) :
     [
       LebesgueMeasurable E,
@@ -909,15 +914,17 @@ theorem LebesgueMeasurable.TFAE {d:ℕ} (E: Set (EuclideanSpace' d)) :
     ].TFAE
   := by sorry
 
-  /-- Exercise 1.2.8 -/
+/-- Exercise 1.2.8 -/
 theorem Jordan_measurable.lebesgue {d:ℕ} {E: Set (EuclideanSpace' d)} (hE: JordanMeasurable E) : LebesgueMeasurable E := by
   sorry
 
 open BoundedInterval
 
+noncomputable section
 abbrev CantorInterval (n:ℕ) : Set ℝ := ⋃ a : Fin n → ({0, 2}:Set ℕ), (Icc (∑ i, (a i)/(3:ℝ)^(i.val+1)) (∑ i, a i/(3:ℝ)^(i.val+1) + 1/(3:ℝ)^n)).toSet
 
 abbrev CantorSet : Set ℝ := ⋂ n : ℕ, CantorInterval n
+end
 
 /-- Exercise 1.2.9 (Middle thirds Cantor set ) -/
 theorem CantorSet.compact : IsCompact CantorSet := by
@@ -928,7 +935,7 @@ theorem CantorSet.uncountable : Uncountable CantorSet := by
 
 theorem CantorSet.null : IsNull (Real.equiv_EuclideanSpace' '' CantorSet) := by sorry
 
-/-- Exercise 1.2.10 (\[0,1) is not the countable union of pairwise disjoint closed intervals)-/
+/-- Exercise 1.2.10 (\[0,1) is not the countable union of pairwise disjoint closed intervals). -/
 example : ¬ ∃ (I: ℕ → BoundedInterval), (∀ n, IsClosed (I n).toSet) ∧ (Set.univ.PairwiseDisjoint (fun n ↦ (I n).toSet) ) ∧ (⋃ n, (I n).toSet = Set.Ico 0 1) := by
   sorry
 
@@ -1026,7 +1033,7 @@ private lemma Lebesgue_measure.countable_union_compact {d:ℕ} (hd : 0 < d)
             have h_nonempty_union : (⋃ n ∈ Finset.range N, E n).Nonempty :=
               Set.nonempty_iff_ne_empty.mpr h_empty_union
             have h_sep : set_dist (⋃ n ∈ Finset.range N, E n) (E N) > 0 :=
-              dist_of_disj_compact_pos _ _ hcompact_finite (hcompact N) h_disj_parts
+              dist_of_disj_compact_pos _ _ h_nonempty_union h_nonempty_N hcompact_finite (hcompact N) h_disj_parts
             have h_add := Lebesgue_outer_measure.union_of_separated hd h_sep
             -- h_add : Lebesgue_outer_measure (...) = Lebesgue_outer_measure (...) + Lebesgue_outer_measure (E N)
             -- Since Lebesgue_measure = Lebesgue_outer_measure, we can use this directly
@@ -1096,7 +1103,7 @@ private lemma Lebesgue_measure.countable_union_bounded {d:ℕ} (hd : 0 < d)
       have h_14 : LebesgueMeasurable (E n) →
           (∀ ε > 0, ∃ F : Set (EuclideanSpace' d), IsClosed F ∧ F ⊆ E n ∧
             Lebesgue_outer_measure (E n \ F) ≤ ε) := by
-        have := List.TFAE.out h_tfae 0 3
+        have := List.TFAE.out h_tfae 1 4
         exact this.mp
       exact h_14 (hmes n) δ hδ
     -- Choose ε_n = ε / 2^{n+1} for each n
@@ -1130,7 +1137,7 @@ private lemma Lebesgue_measure.countable_union_bounded {d:ℕ} (hd : 0 < d)
       intro n
       -- E_n = F_n ∪ (E_n \ F_n), and F_n ⊆ E_n
       -- By monotonicity and subadditivity: m(E_n) ≤ m(F_n) + m(E_n \ F_n) ≤ m(F_n) + ε/2^{n+1}
-      have h_partition : E n = F n ∪ (E n \ F n) := (Set.union_diff_cancel (hF n).2.1).symm
+      have h_partition : E n = F n ∪ (E n \ F n) := (Set.union_sdiff_cancel (hF n).2.1).symm
       -- Binary subadditivity: m(A ∪ B) ≤ m(A) + m(B)
       have h_binary_subadd : Lebesgue_measure (F n ∪ (E n \ F n)) ≤
           Lebesgue_measure (F n) + Lebesgue_measure (E n \ F n) := by
@@ -1271,7 +1278,7 @@ theorem Lebesgue_measure.countable_union {d:ℕ} {E: ℕ → Set (EuclideanSpace
         simp_rw [h_empty, Set.iUnion_empty]
         simp only [Lebesgue_measure.empty, tsum_zero, le_refl]
       · -- At least one E n is nonempty; by disjointness in a subsingleton, exactly one
-        push_neg at h_empty
+        push Not at h_empty
         obtain ⟨n₀, hn₀⟩ := h_empty
         -- In a Subsingleton, a nonempty set equals univ
         have hE_univ : E n₀ = Set.univ := by
@@ -1307,7 +1314,7 @@ theorem Lebesgue_measure.countable_union {d:ℕ} {E: ℕ → Set (EuclideanSpace
           rw [hE_empty m hm, Lebesgue_measure.empty]
         rw [h_sum, h_union]
     · -- For d ≥ 1, use the annuli decomposition from the textbook
-      push_neg at hd
+      push Not at hd
       have hd_pos : 0 < d := Nat.pos_of_ne_zero hd
       -- Define annuli: A_m = { x : m ≤ |x| < m+1 } for m ≥ 0
       -- Then ℝᵈ = ⋃_m A_m (disjoint union) and each A_m is bounded
@@ -1319,13 +1326,13 @@ theorem Lebesgue_measure.countable_union {d:ℕ} {E: ℕ → Set (EuclideanSpace
         rw [Metric.isBounded_iff_subset_closedBall 0]
         use m + 1
         intro x hx
-        simp only [Metric.mem_closedBall, dist_zero_right, A, Set.mem_setOf_eq] at hx ⊢
+        simp only [Metric.mem_closedBall, dist_zero_right, A, Set.mem_ofPred_eq] at hx ⊢
         exact le_of_lt hx.2
       -- The annuli cover all of ℝᵈ
       have hA_cover : ∀ x : EuclideanSpace' d, ∃ m, x ∈ A m := by
         intro x
         use ⌊‖x‖⌋₊
-        simp only [A, Set.mem_setOf_eq]
+        simp only [A, Set.mem_ofPred_eq]
         constructor
         · exact Nat.floor_le (norm_nonneg x)
         · exact Nat.lt_floor_add_one ‖x‖
@@ -1334,14 +1341,14 @@ theorem Lebesgue_measure.countable_union {d:ℕ} {E: ℕ → Set (EuclideanSpace
         intro i _ j _ hij
         simp only [Function.onFun, Set.disjoint_iff]
         intro x ⟨hi, hj⟩
-        simp only [A, Set.mem_setOf_eq, Set.mem_empty_iff_false] at hi hj ⊢
+        simp only [A, Set.mem_ofPred_eq, Set.mem_empty_iff_false] at hi hj ⊢
         by_cases h : i < j
         · have h1 : (j : ℝ) ≤ ‖x‖ := hj.1
           have h2 : ‖x‖ < i + 1 := hi.2
           have h3 : (j : ℝ) < i + 1 := lt_of_le_of_lt h1 h2
           have h4 : j < i + 1 := by exact_mod_cast h3
           omega
-        · push_neg at h
+        · push Not at h
           have hji : j < i := lt_of_le_of_ne h (Ne.symm hij)
           have h1 : (i : ℝ) ≤ ‖x‖ := hi.1
           have h2 : ‖x‖ < j + 1 := hj.2
@@ -1362,7 +1369,7 @@ theorem Lebesgue_measure.countable_union {d:ℕ} {E: ℕ → Set (EuclideanSpace
           have h2 : IsOpen { x : EuclideanSpace' d | ‖x‖ < (m : ℝ) + 1 } :=
             isOpen_lt continuous_norm continuous_const
           have heq : A m = { x | (m : ℝ) ≤ ‖x‖ } ∩ { x | ‖x‖ < (m : ℝ) + 1 } := by
-            ext x; simp only [A, Set.mem_setOf_eq, Set.mem_inter_iff]
+            ext x; simp only [A, Set.mem_ofPred_eq, Set.mem_inter_iff]
           rw [heq]
           exact LebesgueMeasurable.inter h1.measurable h2.measurable
         exact LebesgueMeasurable.inter (hmes n) hA_meas
@@ -1531,17 +1538,17 @@ theorem Lebesgue_measure.finite_union {d n:ℕ} {E: Fin n → Set (EuclideanSpac
     · intro ⟨k, hx⟩
       by_cases hk : k < n
       · use ⟨k, hk⟩
-        simpa [dif_pos hk] using hx
-      · simp [dif_neg hk] at hx
+        simpa [dite_eq_left hk] using hx
+      · simp [dite_eq_right hk] at hx
 
   -- E' is measurable (E(k) is measurable, ∅ is measurable)
   have hmes' : ∀ k, LebesgueMeasurable (E' k) := by
     intro k
     simp only [E']
     by_cases hk : k < n
-    · simp [dif_pos hk]
+    · simp [dite_eq_left hk]
       exact hmes ⟨k, hk⟩
-    · simp [dif_neg hk]
+    · simp [dite_eq_right hk]
       exact LebesgueMeasurable.empty
 
   -- E' is pairwise disjoint
@@ -1549,24 +1556,24 @@ theorem Lebesgue_measure.finite_union {d n:ℕ} {E: Fin n → Set (EuclideanSpac
     intro i _ j _ hij
     simp only [E', Function.onFun]
     by_cases hi : i < n <;> by_cases hj : j < n
-    · simp only [dif_pos hi, dif_pos hj]
+    · simp only [dite_eq_left hi, dite_eq_left hj]
       have hne : (⟨i, hi⟩ : Fin n) ≠ ⟨j, hj⟩ := by
         intro heq
         apply hij
         exact congrArg Fin.val heq
       exact hdisj (Set.mem_univ _) (Set.mem_univ _) hne
-    · simp only [dif_pos hi, dif_neg hj]
+    · simp only [dite_eq_left hi, dite_eq_right hj]
       exact disjoint_bot_right
-    · simp only [dif_neg hi, dif_pos hj]
+    · simp only [dite_eq_right hi, dite_eq_left hj]
       exact disjoint_bot_left
-    · simp only [dif_neg hi, dif_neg hj]
+    · simp only [dite_eq_right hi, dite_eq_right hj]
       exact disjoint_bot_left
 
   -- Apply countable_union
   rw [h_union, Lebesgue_measure.countable_union hmes' hdisj']
 
   -- The tsum over ℕ equals the tsum over Fin n (since E' k = ∅ for k ≥ n)
-  have h_empty : ∀ k ≥ n, E' k = ∅ := fun k hk => dif_neg (not_lt.mpr hk)
+  have h_empty : ∀ k ≥ n, E' k = ∅ := fun k hk => dite_eq_right (not_lt.mpr hk)
   have h_measure_empty : ∀ k ≥ n, Lebesgue_measure (E' k) = 0 := by
     intro k hk
     rw [h_empty k hk, Lebesgue_measure.empty]
@@ -1577,7 +1584,7 @@ theorem Lebesgue_measure.finite_union {d n:ℕ} {E: Fin n → Set (EuclideanSpac
   -- Direct approach: show term-by-term equality using the embedding
   have h_eq_terms : ∀ i : Fin n, Lebesgue_measure (E' i.val) = Lebesgue_measure (E i) := by
     intro i
-    simp only [E', dif_pos i.isLt]
+    simp only [E', dite_eq_left i.isLt]
 
   -- The tsum over ℕ equals the tsum over Fin n via reindexing
   -- Show that the support of E' is contained in {k : k < n}
@@ -1632,23 +1639,97 @@ theorem Lebesgue_measure.union {d:ℕ} {E F: Set (EuclideanSpace' d)} (hE: Lebes
   rw [tsum_fintype]
   simp only [S, Fin.sum_univ_two, Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one]
 
-/-- Exercise 1.2.11(a) (Upward monotone convergence)-/
+/-- Exercise 1.2.11(a) (Upward monotone convergence). -/
 theorem Lebesgue_measure.upward_monotone_convergence {d:ℕ} {E: ℕ → Set (EuclideanSpace' d)} (hE: ∀ n, LebesgueMeasurable (E n)) (hmono: ∀ n, E n ⊆ E (n + 1)) : Filter.atTop.Tendsto (fun n ↦ Lebesgue_measure (E n)) (nhds (Lebesgue_measure (⋃ n, E n))) := by
-  sorry
+  have hE': Monotone E := monotone_nat_of_le_succ hmono
+  -- write the union as a disjoint union of the successive differences
+  have hF: ∀ n, LebesgueMeasurable (disjointed E n) := by
+    intro n
+    cases n with
+    | zero => rw [disjointed_zero]; exact hE 0
+    | succ n =>
+      have h : disjointed E (n+1) = E (n+1) \ E n := by simpa using hE'.disjointed_succ (not_isMax n)
+      rw [h, Set.sdiff_eq]
+      exact (hE (n+1)).inter (hE n).complement
+  let φ: ENNReal →+ EReal := ⟨⟨((↑) : ENNReal → EReal), EReal.coe_ennreal_zero⟩, EReal.coe_ennreal_add⟩
+  set a: ℕ → ENNReal := fun n => (Lebesgue_measure (disjointed E n)).toENNReal with ha
+  have hcoe: ∀ n, Lebesgue_measure (disjointed E n) = (a n : EReal) := fun n =>
+    (EReal.coe_toENNReal (Lebesgue_outer_measure.nonneg _)).symm
+  have hpartial: ∀ n, Lebesgue_measure (E n) = ((∑ i ∈ Finset.range (n+1), a i : ENNReal) : EReal) := by
+    intro n
+    have hunion: E n = ⋃ i : Fin (n+1), disjointed E i := by
+      have h := congrArg (fun F => F n) (partialSups_disjointed E)
+      rw [hE'.partialSups_eq, partialSups_eq_biSup] at h
+      rw [← h]
+      ext x
+      simp only [Set.iSup_eq_iUnion, Set.mem_iUnion]
+      exact ⟨fun ⟨i, hi, hx⟩ => ⟨⟨i, Nat.lt_succ_of_le hi⟩, hx⟩,
+        fun ⟨i, hx⟩ => ⟨i, Nat.le_of_lt_succ i.isLt, hx⟩⟩
+    conv_lhs => rw [hunion]
+    rw [Lebesgue_measure.finite_union (fun i : Fin (n+1) => hF i)
+        (fun i _ j _ hij => disjoint_disjointed E (Fin.val_injective.ne hij)),
+      tsum_fintype, ← Fin.sum_univ_eq_sum_range]
+    change _ = φ _
+    rw [map_sum]
+    exact Finset.sum_congr rfl (fun i _ => hcoe i)
+  have htotal: Lebesgue_measure (⋃ n, E n) = ((∑' i, a i : ENNReal) : EReal) := by
+    rw [← iUnion_disjointed, Lebesgue_measure.countable_union hF
+      (fun i _ j _ hij => disjoint_disjointed E hij), tsum_congr hcoe]
+    exact (CompleteLattice.summable.hasSum.map φ continuous_coe_ennreal_ereal).tsum_eq
+  rw [htotal, funext hpartial]
+  exact (continuous_coe_ennreal_ereal.tendsto _).comp
+    ((ENNReal.tendsto_nat_tsum a).comp (Filter.tendsto_add_atTop_nat 1))
 
-/-- Exercise 1.2.11(b) (Downward monotone convergence)-/
+/-- Exercise 1.2.11(b) (Downward monotone convergence). -/
 theorem Lebesgue_measure.downward_monotone_convergence {d:ℕ} {E: ℕ → Set (EuclideanSpace' d)} (hE: ∀ n, LebesgueMeasurable (E n)) (hmono: ∀ n, E (n+1) ⊆ E n) (hfin: ∃ n, Lebesgue_measure (E n) < ⊤) : Filter.atTop.Tendsto (fun n ↦ Lebesgue_measure (E n)) (nhds (Lebesgue_measure (⋂ n, E n))) := by
-  sorry
+  have hE': Antitone E := antitone_nat_of_succ_le hmono
+  obtain ⟨N, hN⟩ := hfin
+  set I := ⋂ n, E n with hI
+  have hImes: LebesgueMeasurable I := LebesgueMeasurable.countable_inter hE
+  have hdiff: ∀ A: Set (EuclideanSpace' d), LebesgueMeasurable A → A ⊆ E N →
+      LebesgueMeasurable (E N \ A) ∧
+      (Lebesgue_measure A).toReal = (Lebesgue_measure (E N)).toReal - (Lebesgue_measure (E N \ A)).toReal ∧
+      Lebesgue_measure (E N \ A) = ((Lebesgue_measure (E N \ A)).toReal : EReal) ∧
+      Lebesgue_measure A = ((Lebesgue_measure A).toReal : EReal) := by
+    intro A hA hsub
+    have hmes: LebesgueMeasurable (E N \ A) := by
+      rw [Set.sdiff_eq]; exact (hE N).inter hA.complement
+    have hfinite: ∀ B ⊆ E N, Lebesgue_measure B = ((Lebesgue_measure B).toReal : EReal) :=
+      fun B hB => (EReal.coe_toReal ((Lebesgue_outer_measure.mono hB).trans_lt hN).ne
+        (ne_bot_of_le_ne_bot EReal.zero_ne_bot (Lebesgue_outer_measure.nonneg _))).symm
+    have hsum := Lebesgue_measure.union hA hmes Set.disjoint_sdiff_right.inter_eq
+    rw [Set.union_sdiff_cancel hsub, hfinite A hsub, hfinite _ Set.sdiff_subset,
+      hfinite _ subset_rfl, ← EReal.coe_add, EReal.coe_eq_coe_iff] at hsum
+    exact ⟨hmes, by linarith, hfinite _ Set.sdiff_subset, hfinite A hsub⟩
+  have hsub: ∀ n, E (n+N) ⊆ E N := fun n => hE' (Nat.le_add_left N n)
+  have hIsub: I ⊆ E N := Set.iInter_subset E N
+  -- the complements of `E (n+N)` in `E N` increase to the complement of the intersection
+  have hup := Lebesgue_measure.upward_monotone_convergence
+    (E := fun n => E N \ E (n+N)) (fun n => (hdiff _ (hE _) (hsub n)).1)
+    (fun n => Set.sdiff_subset_sdiff_right (hE' (by omega)))
+  have hunion: ⋃ n, E N \ E (n+N) = E N \ I := by
+    rw [← Set.sdiff_iInter, hI, hE'.iInter_nat_add]
+  rw [hunion] at hup
+  have hIc := hdiff I hImes hIsub
+  rw [hIc.2.2.1] at hup
+  have hreal := (EReal.tendsto_toReal (EReal.coe_ne_top _) (EReal.coe_ne_bot _)).comp hup
+  have hval: (fun n => Lebesgue_measure (E (n+N))) = fun n =>
+      (((Lebesgue_measure (E N)).toReal - (Lebesgue_measure (E N \ E (n+N))).toReal : ℝ) : EReal) :=
+    funext (fun n => by
+      rw [← (hdiff _ (hE (n+N)) (hsub n)).2.1]
+      exact (hdiff _ (hE (n+N)) (hsub n)).2.2.2)
+  rw [← Filter.tendsto_add_atTop_iff_nat N, hval, hIc.2.2.2, hIc.2.1]
+  exact EReal.tendsto_coe.2 (hreal.const_sub _)
 
-/-- Exercise 1.2.11 (c) (counterexample)-/
+/-- Exercise 1.2.11 (c) (counterexample). -/
 example : ∃ (d:ℕ) (E: ℕ → Set (EuclideanSpace' d)) (hE: ∀ n, LebesgueMeasurable (E n)) (hmono: ∀ n, E (n+1) ⊆ E n), ¬ Filter.atTop.Tendsto (fun n ↦ Lebesgue_measure (E n)) (nhds (Lebesgue_measure (⋂ n, E n))) := by sorry
 
-/-- Exercise 1.2.12 -/
+/-- Exercise 1.2.12(i) (Monotonicity) -/
 example {d:ℕ} (m: Set (EuclideanSpace' d) → EReal) (h_empty: m ∅ = 0) (h_pos: ∀ E, 0 ≤ m E) (hadd: ∀ E: ℕ → Set (EuclideanSpace' d), (Set.univ.PairwiseDisjoint E) → (∀ n, LebesgueMeasurable (E n)) → m (⋃ n, E n) = ∑' n, m (E n)) {E F: Set (EuclideanSpace' d)}
 (hsub: E ⊆ F) (hE: LebesgueMeasurable E) (hF: LebesgueMeasurable F) : m E ≤ m F := by
   sorry
 
-/-- Exercise 1.2.12 -/
+/-- Exercise 1.2.12(ii) (σ-subadditivity) -/
 example {d:ℕ} (m: Set (EuclideanSpace' d) → EReal) (h_empty: m ∅ = 0) (h_pos: ∀ E, 0 ≤ m E) (hadd: ∀ E: ℕ → Set (EuclideanSpace' d), (Set.univ.PairwiseDisjoint E) → (∀ n, LebesgueMeasurable (E n)) → m (⋃ n, E n) = ∑' n, m (E n)) {E: ℕ → Set (EuclideanSpace' d)} (hE: ∀ n, LebesgueMeasurable (E n)):  m (⋃ n, E n) ≤ ∑' n, m (E n) := by
   sorry
 
@@ -1670,11 +1751,11 @@ example : ∃ (d:ℕ) (E: ℕ → Set (EuclideanSpace' d)) (E₀ F: Set (Euclide
 /-- Exercise 1.2.14 -/
 example {d:ℕ} (E: Set (EuclideanSpace' d)) : ∃ (F: Set (EuclideanSpace' d)), E ⊆ F ∧ LebesgueMeasurable F ∧ Lebesgue_measure F = Lebesgue_outer_measure E := by sorry
 
-/-- Exercise 1.2.15 (Inner regularity)-/
+/-- Exercise 1.2.15 (Inner regularity). -/
 theorem Lebesgue_measure.eq {d:ℕ} {E: Set (EuclideanSpace' d)} (hE: LebesgueMeasurable E): Lebesgue_measure E = sSup { M | ∃ K, K ⊆ E ∧ IsCompact K ∧ M = Lebesgue_measure K} := by
   sorry
 
-/-- Exercise 1.2.16 (Criteria for measurability)-/
+/-- Exercise 1.2.16 (Criteria for finite measure). -/
 theorem LebesgueMeasurable.finite_TFAE {d:ℕ} (E: Set (EuclideanSpace' d)) :
     [
       LebesgueMeasurable E ∧ Lebesgue_measure E < ⊤,
@@ -1689,7 +1770,7 @@ theorem LebesgueMeasurable.finite_TFAE {d:ℕ} (E: Set (EuclideanSpace' d)) :
     ].TFAE
   := by sorry
 
-/-- Exercise 1.2.17 (Caratheodory criterion one direction)-/
+/-- Exercise 1.2.17 (Caratheodory criterion one direction). -/
 theorem LebesgueMeasurable.caratheodory {d:ℕ} (E: Set (EuclideanSpace' d)) :
     [
       LebesgueMeasurable E,
@@ -1698,21 +1779,22 @@ theorem LebesgueMeasurable.caratheodory {d:ℕ} (E: Set (EuclideanSpace' d)) :
     ].TFAE
   := by sorry
 
-theorem Bornology.IsBounded.inElementary {d:ℕ} {E: Set (EuclideanSpace' d)} (hE: Bornology.IsBounded E) : ∃ (A: Set (EuclideanSpace' d)), IsElementary A ∧ E ⊆ A := by sorry
+theorem Bornology.IsBounded.inElementary {d:ℕ} {E: Set (EuclideanSpace' d)} (hE: Bornology.IsBounded E) : ∃ (A: Set (EuclideanSpace' d)), IsElementary A ∧ E ⊆ A :=
+  IsElementary.contains_bounded hE
 
 noncomputable def inner_measure {d:ℕ} {E: Set (EuclideanSpace' d)} (hE: Bornology.IsBounded E) : ℝ := (Lebesgue_measure hE.inElementary.choose).toReal - (Lebesgue_measure (hE.inElementary.choose \ E)).toReal
 
-/-- Exercise 1.2.18(i) (Inner measure)-/
+/-- Exercise 1.2.18(i) (Inner measure). -/
 theorem inner_measure.eq {d:ℕ} {E A: Set (EuclideanSpace' d)} (hE: Bornology.IsBounded E)
   (hA: IsElementary A) (hsub: E ⊆ A) : inner_measure hE = Lebesgue_measure A - Lebesgue_outer_measure (A \ E) := by
   sorry
 
-/-- Exercise 1.2.18(ii) (Inner measure)-/
+/-- Exercise 1.2.18(ii) (Inner measure). -/
 theorem inner_measure.le {d:ℕ} {E: Set (EuclideanSpace' d)} (hE: Bornology.IsBounded E)
   : inner_measure hE ≤ Lebesgue_outer_measure E := by
   sorry
 
-/-- Exercise 1.2.18(ii) (Inner measure)-/
+/-- Exercise 1.2.18(ii') (Inner measure). -/
 theorem inner_measure.eq_iff {d:ℕ} {E: Set (EuclideanSpace' d)} (hE: Bornology.IsBounded E)
   : inner_measure hE = Lebesgue_outer_measure E ↔ LebesgueMeasurable E := by
   sorry
@@ -1740,25 +1822,25 @@ theorem Lebesgue_measure.translate {d:ℕ} {E: Set (EuclideanSpace' d)} (x: Eucl
    (hE: LebesgueMeasurable E): Lebesgue_measure (E + {x}) = Lebesgue_measure E := by
   sorry
 
-/-- Exercise 1.2.21 (Change of variables) -/
+/-- Exercise 1.2.21 (Change of variables, measurability) -/
 lemma LebesgueMeasurable.linear {d:ℕ} (T: EuclideanSpace' d ≃ₗ[ℝ] EuclideanSpace' d)
 {E: Set (EuclideanSpace' d)} (hE: LebesgueMeasurable E): LebesgueMeasurable (T '' E) := by
   sorry
 
-/-- Exercise 1.2.21 (Change of variables) -/
+/-- Exercise 1.2.21 (Change of variables, the measure scales by the determinant) -/
 lemma Lebesgue_measure.linear {d:ℕ} (A: Matrix (Fin d) (Fin d) ℝ) [Invertible A]
  {E: Set (EuclideanSpace' d)} (hE: LebesgueMeasurable E): Lebesgue_measure (A.linear_equiv '' E) = |A.det| * Lebesgue_measure E := by
   sorry
 
-/-- Exercise 1.2.22 -/
+/-- Exercise 1.2.22(i) (Outer measure product bound) -/
 theorem Lebesgue_outer_measure.prod {d₁ d₂:ℕ} {E₁: Set (EuclideanSpace' d₁)} {E₂: Set (EuclideanSpace' d₂)}
   : Lebesgue_outer_measure (EuclideanSpace'.prod E₁ E₂) ≤ Lebesgue_outer_measure E₁ * Lebesgue_outer_measure E₂ := by sorry
 
-/-- Exercise 1.2.22 -/
+/-- Exercise 1.2.22(ii) (Measurability of product) -/
 theorem LebesgueMeasurable.prod {d₁ d₂:ℕ} {E₁: Set (EuclideanSpace' d₁)} {E₂: Set (EuclideanSpace' d₂)}
   (hE₁: LebesgueMeasurable E₁) (hE₂: LebesgueMeasurable E₂) : LebesgueMeasurable (EuclideanSpace'.prod E₁ E₂) := by sorry
 
-/-- Exercise 1.2.22 -/
+/-- Exercise 1.2.22(ii') (Product measure formula) -/
 theorem Lebesgue_measure.prod {d₁ d₂:ℕ} {E₁: Set (EuclideanSpace' d₁)} {E₂: Set (EuclideanSpace' d₂)}
   (hE₁: LebesgueMeasurable E₁) (hE₂: LebesgueMeasurable E₂)
   : Lebesgue_measure (EuclideanSpace'.prod E₁ E₂) = Lebesgue_measure E₁ * Lebesgue_measure E₂ := by sorry
@@ -1767,11 +1849,12 @@ theorem Lebesgue_measure.prod {d₁ d₂:ℕ} {E₁: Set (EuclideanSpace' d₁)}
 theorem Lebesgue_measure.unique {d:ℕ} (m: Set (EuclideanSpace' d) → EReal)
   (h_empty: m ∅ = 0) (h_pos: ∀ E, 0 ≤ m E)
   (h_add: ∀ E: ℕ → Set (EuclideanSpace' d), (Set.univ.PairwiseDisjoint E) → (∀ n, LebesgueMeasurable (E n)) → m (⋃ n, E n) = ∑' n, m (E n))
+  (h_transl: ∀ (x : EuclideanSpace' d) (E : Set (EuclideanSpace' d)), m (E + {x}) = m E)
   (hnorm: m (Box.unit_cube d) = 1)
   : ∀ E, LebesgueMeasurable E → m E = Lebesgue_measure E := by sorry
 
-/-- Exercise 1.2.24(i) (Lebesgue measure as the completion of elementary measure)-/
-instance IsElementary.ae_equiv {d:ℕ} {A: Set (EuclideanSpace' d)} (hA: IsElementary A):
+/-- Exercise 1.2.24(i) (Lebesgue measure as the completion of elementary measure). -/
+def IsElementary.ae_equiv {d:ℕ} {A: Set (EuclideanSpace' d)} (hA: IsElementary A):
 Setoid (Set A) := {
    r E F := IsNull (Subtype.val '' (_root_.symmDiff E F))
    iseqv := by sorry
@@ -1781,10 +1864,9 @@ def IsElementary.ae_subsets {d:ℕ} {A: Set (EuclideanSpace' d)} (hA: IsElementa
 
 def IsElementary.ae_quot {d:ℕ} {A: Set (EuclideanSpace' d)} (hA: IsElementary A) (E: Set A): hA.ae_subsets := Quotient.mk' (s := hA.ae_equiv) E
 
-/-- Exercise 1.2.24(ii) (Lebesgue measure as the completion of elementary measure)-/
+/-- Exercise 1.2.24(ii) (Lebesgue measure as the completion of elementary measure). -/
 noncomputable def IsElementary.dist {d:ℕ} {A: Set (EuclideanSpace' d)} (hA: IsElementary A) : hA.ae_subsets → hA.ae_subsets → ℝ := Quotient.lift₂ (fun E F ↦ (Lebesgue_outer_measure (Subtype.val '' (_root_.symmDiff E F))).toReal) (by sorry)
 
-/-- Exercise 1.2.24(ii) (Lebesgue measure as the completion of elementary measure)-/
 noncomputable instance IsElementary.metric {d:ℕ} {A: Set (EuclideanSpace' d)} (hA: IsElementary A) : MetricSpace hA.ae_subsets := {
     dist := hA.dist
     dist_self := by sorry
@@ -1793,7 +1875,6 @@ noncomputable instance IsElementary.metric {d:ℕ} {A: Set (EuclideanSpace' d)} 
     dist_triangle := by sorry
   }
 
-/-- Exercise 1.2.24(ii) (Lebesgue measure as the completion of elementary measure)-/
 instance IsElementary.complete {d:ℕ} {A: Set (EuclideanSpace' d)} (hA: IsElementary A) : CompleteSpace hA.ae_subsets := by
   sorry
 
@@ -1801,19 +1882,15 @@ noncomputable def IsElementary.ae_elem {d:ℕ} {A: Set (EuclideanSpace' d)} (hA:
 
 noncomputable def IsElementary.ae_measurable {d:ℕ} {A: Set (EuclideanSpace' d)} (hA: IsElementary A) : Set hA.ae_subsets := { E | ∃ F: Set A, LebesgueMeasurable (Subtype.val '' F) ∧ hA.ae_quot F = E }
 
-/-- Exercise 1.2.24(iii) (Lebesgue measure as the completion of elementary measure)-/
+/-- Exercise 1.2.24(iii) (Lebesgue measure as the completion of elementary measure). -/
 theorem IsElementary.measurable_eq_closure_elem {d:ℕ} {A: Set (EuclideanSpace' d)} (hA: IsElementary A) : closure hA.ae_elem = hA.ae_measurable := by
-  sorry
-
-/-- Exercise 1.2.24(c) (Lebesgue measure as the completion of elementary measure)-/
-theorem IsElementary.measurable_complete {d:ℕ} {A: Set (EuclideanSpace' d)} (hA: IsElementary A) : closure hA.ae_elem = hA.ae_measurable := by
   sorry
 
 noncomputable def IsElementary.ae_measure {d:ℕ} {A: Set (EuclideanSpace' d)} (hA: IsElementary A) (E: hA.ae_measurable) : ℝ := (Lebesgue_measure (Subtype.val '' E.property.choose)).toReal
 
 noncomputable def IsElementary.ae_elem_measure {d:ℕ} {A: Set (EuclideanSpace' d)} (hA: IsElementary A) (E: hA.ae_elem) : ℝ := E.property.choose_spec.1.measure
 
-/-- Exercise 1.2.24(iv) (Lebesgue measure as the completion of elementary measure)-/
+/-- Exercise 1.2.24(iv) (Lebesgue measure as the completion of elementary measure). -/
 theorem IsElementary.ae_measure_eq_completion {d:ℕ} {A: Set (EuclideanSpace' d)} (hA: IsElementary A) (m: hA.ae_subsets → ℝ) :
 ContinuousOn m hA.ae_measurable ∧ (∀ (E:hA.ae_elem), m E.val = hA.ae_elem_measure E)
 ↔ (∀ (E:hA.ae_measurable), m E.val = hA.ae_measure E) := by sorry
@@ -1823,7 +1900,7 @@ noncomputable abbrev IsCurve {d:ℕ} (C: Set (EuclideanSpace' d)) : Prop := ∃ 
 /-- Exercise 1.2.25(i) -/
 theorem IsCurve.null {d:ℕ} (hd: d ≥ 2) {C: Set (EuclideanSpace' d)} (hC: IsCurve C) : IsNull C := by sorry
 
-example : ∃ (d:ℕ) (C: Set (EuclideanSpace' d)) (hC: IsCurve C), ¬ IsNull Cx := by
+example : ∃ (d:ℕ) (C: Set (EuclideanSpace' d)) (hC: IsCurve C), ¬ IsNull C := by
   sorry
 
 /-- Exercise 1.2.25 -/

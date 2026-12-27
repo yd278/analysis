@@ -684,7 +684,7 @@ theorem Real.ratPow_pos {x:Real} (hx: x > 0) (q:ℚ) : x^q > 0 := by
   have : x.root b > 0 := by rwa[←  root_pos hx' hb] at hx
   apply zpow_pos a this
 
-/-- Lemma 5.6.9(b) / Exercise 5.6.2 -/
+/-- Lemma 5.6.9(b) (sum of exponents) / Exercise 5.6.2 -/
 theorem Real.ratPow_add {x:Real} (hx: x > 0) (q r:ℚ) : x^(q+r) = x^q * x^r := by
   obtain ⟨qa, qb, hqb, rfl⟩ := Rat.eq_quot q 
   obtain ⟨ra, rb, hrb, rfl⟩ := Rat.eq_quot r 
@@ -706,7 +706,7 @@ theorem Real.ratPow_add {x:Real} (hx: x > 0) (q r:ℚ) : x^(q+r) = x^q * x^r := 
   grind
   exact Right.one_le_mul hqb hrb
 
-/-- Lemma 5.6.9(b) / Exercise 5.6.2 -/
+/-- Lemma 5.6.9(b) (product of exponents) / Exercise 5.6.2 -/
 theorem Real.ratPow_ratPow {x:Real} (hx: x > 0) (q r:ℚ) : (x^q)^r = x^(q*r) := by
   observe hxq : x ^ q > 0
   obtain ⟨qa, qb, hqb, rfl⟩ := Rat.eq_quot q 
@@ -862,7 +862,7 @@ theorem Real.ratPow_mono_of_gt_one {x:Real} (hx: x > 1) {q r:ℚ} : x^q > x^r �
     symm; exact ratPow_gt_one_iff_gt_one hx p
   simp[this]
 
-/-- Lemma 5.6.9(e) / Exercise 5.6.2 -/
+/-- Lemma 5.6.9(e) (base less than one) / Exercise 5.6.2 -/
 theorem Real.ratPow_mono_of_lt_one {x:Real} (hx0: 0 < x) (hx: x < 1) {q r:ℚ} : x^q > x^r ↔ q < r := by
   rw[ratPow_cmp_ratPow hx0]
   have (p:ℚ) : x ^ p > 1 ↔ p < 0 := by
@@ -892,7 +892,7 @@ theorem Real.pow_even (x:Real) {n:ℕ} (hn: Even n) : x^n ≥ 0 := by
   exact sq_nonneg x
   rw[mul_comm];exact hind
 
-/-- Exercise 5.6.5 -/
+/-- Exercise 5.6.5 (a) -/
 theorem Real.max_ratPow {x y:Real} (hx: x > 0) (hy: y > 0) {q:ℚ} (hq: q > 0) :
   max (x^q) (y^q) = (max x y)^q := by
     wlog hgt : x > y
@@ -906,7 +906,7 @@ theorem Real.max_ratPow {x y:Real} (hx: x > 0) (hy: y > 0) {q:ℚ} (hq: q > 0) :
     rw[max_eq_left_of_lt hpgt]
     rw[max_eq_left_of_lt hgt]
 
-/-- Exercise 5.6.5 -/
+/-- Exercise 5.6.5 (b) -/
 theorem Real.min_ratPow {x y:Real} (hx: x > 0) (hy: y > 0) {q:ℚ} (hq: q > 0) :
   min (x^q) (y^q) = (min x y)^q := by
     wlog hgt : x > y

@@ -471,7 +471,7 @@ theorem Real.ratPow_mono_of_gt_one {x:ℝ} (hx: x > 1) {q r:ℝ} : rpow x q > rp
   exact ratPow_lt_of_lt_of_gt_one hx h
   
 
-/-- Proposition 6.7.3(e) / Exercise 6.7.1 -/
+/-- Proposition 6.7.3(e) (base less than one) / Exercise 6.7.1 -/
 theorem Real.ratPow_mono_of_lt_one {x:ℝ} (hx0: 0 < x) (hx: x < 1) {q r:ℝ} : rpow x q > rpow x r ↔ q < r := by
   constructor <;> intro h
   . contrapose! h

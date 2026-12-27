@@ -164,7 +164,7 @@ theorem VitaliSet.nonmeasurable : ¬ LebesgueMeasurable (Real.equiv_EuclideanSpa
   -- f has range = {q | q ∈ [-1,1]}
   have hf_range : {q | q ∈ Set.Icc (-1:ℚ) 1} = Set.range f := by
     ext q
-    simp only [Set.mem_setOf_eq, Set.mem_range, f]
+    simp only [Set.mem_ofPred_eq, Set.mem_range, f]
     constructor
     · intro hq
       let q' : {q : ℚ | q ∈ Set.Icc (-1:ℚ) 1} := ⟨q, hq⟩
@@ -353,7 +353,7 @@ theorem LebesgueMeasurable.nonmeasurable : ∃ E : Set (EuclideanSpace' 1), E �
     exact ⟨r, VitaliSet_subset_unit_interval hr, rfl⟩
   · exact VitaliSet.nonmeasurable
 
-/-- Exercise 1.2.26 (Outer measure is not finitely additive)-/
+/-- Exercise 1.2.26 (Outer measure is not finitely additive). -/
 example : ∃ E F : Set (EuclideanSpace' 1), E ∩ F = ∅ ∧ Bornology.IsBounded E ∧ Bornology.IsBounded F ∧ Lebesgue_outer_measure (E ∪ F) ≠ Lebesgue_outer_measure E + Lebesgue_outer_measure F := by
   sorry
 

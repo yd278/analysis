@@ -47,7 +47,7 @@ instance PreInt.instSetoid : Setoid PreInt where
     trans := by
       -- This proof is written to follow the structure of the original text.
       intro ⟨ a,b ⟩ ⟨ c,d ⟩ ⟨ e,f ⟩ h1 h2; simp_all
-      have h3 := congrArg₂ (· + ·) h1 h2; simp at h3
+      have h3 := congrArg₂ (· + ·) h1 h2
       have : (a + f) + (c + d) = (e + b) + (c + d) := calc
         (a + f) + (c + d) = a + d + (c + f) := by abel
         _ = c + b + (e + d) := h3
@@ -64,7 +64,7 @@ abbrev Int.formalDiff (a b:ℕ)  : Int := Quotient.mk PreInt.instSetoid ⟨ a,b 
 
 infix:100 " —— " => Int.formalDiff
 
-/-- Definition 4.1.1 (Integers) -/
+/-- Definition 4.1.1 (Integers, equality) -/
 theorem Int.eq (a b c d:ℕ): a —— b = c —— d ↔ a + d = c + b :=
   ⟨ Quotient.exact, by intro h; exact Quotient.sound h ⟩
 
@@ -78,7 +78,7 @@ instance Int.decidableEq : DecidableEq Int := by
     exact decEq _ _
   exact Quotient.recOnSubsingleton₂ a b this
 
-/-- Definition 4.1.1 (Integers) -/
+/-- Definition 4.1.1 (Integers, existence of a representation) -/
 theorem Int.eq_diff (n:Int) : ∃ a b, n = a —— b := by apply n.ind _; intro ⟨ a, b ⟩; use a, b
 
 /-- Lemma 4.1.3 (Addition well-defined) -/
@@ -91,7 +91,7 @@ instance Int.instAdd : Add Int where
 /-- Definition 4.1.2 (Definition of addition) -/
 theorem Int.add_eq (a b c d:ℕ) : a —— b + c —— d = (a+c)——(b+d) := Quotient.lift₂_mk _ _ _ _
 
-/-- Lemma 4.1.3 (Multiplication well-defined) -/
+/-- Lemma 4.1.3 (Multiplication well-defined, left argument) -/
 theorem Int.mul_congr_left (a b a' b' c d : ℕ) (h: a —— b = a' —— b') :
     (a*c+b*d) —— (a*d+b*c) = (a'*c+b'*d) —— (a'*d+b'*c) := by
   simp only [eq] at *
@@ -100,7 +100,7 @@ theorem Int.mul_congr_left (a b a' b' c d : ℕ) (h: a —— b = a' —— b') 
     _ = c*(a'+b) + d*(a+b') := by rw [h]
     _ = _ := by ring
 
-/-- Lemma 4.1.3 (Multiplication well-defined) -/
+/-- Lemma 4.1.3 (Multiplication well-defined, right argument) -/
 theorem Int.mul_congr_right (a b c d c' d' : ℕ) (h: c —— d = c' —— d') :
     (a*c+b*d) —— (a*d+b*c) = (a*c'+b*d') —— (a*d'+b*c') := by
   simp only [eq] at *
@@ -109,7 +109,7 @@ theorem Int.mul_congr_right (a b c d c' d' : ℕ) (h: c —— d = c' —— d')
     _ = a*(c'+d) + b*(c+d') := by rw [h]
     _ = _ := by ring
 
-/-- Lemma 4.1.3 (Multiplication well-defined) -/
+/-- Lemma 4.1.3 (Multiplication well-defined, both arguments) -/
 theorem Int.mul_congr {a b c d a' b' c' d' : ℕ} (h1: a —— b = a' —— b') (h2: c —— d = c' —— d') :
   (a*c+b*d) —— (a*d+b*c) = (a'*c'+b'*d') —— (a'*d'+b'*c') := by
   rw [mul_congr_left a b a' b' c d h1, mul_congr_right a' b' c d c' d' h2]
@@ -175,7 +175,7 @@ example : -(3 —— 5) = 5 —— 3 := rfl
 abbrev Int.IsPos (x:Int) : Prop := ∃ (n:ℕ), n > 0 ∧ x = n
 abbrev Int.IsNeg (x:Int) : Prop := ∃ (n:ℕ), n > 0 ∧ x = -n
 
-/-- Lemma 4.1.5 (trichotomy of integers )-/
+/-- Lemma 4.1.5 (trichotomy of integers). -/
 theorem Int.trichotomous (x:Int) : x = 0 ∨ x.IsPos ∨ x.IsNeg := by
   -- This proof is slightly modified from that in the original text.
   obtain ⟨ a, b, rfl ⟩ := eq_diff x
@@ -188,21 +188,21 @@ theorem Int.trichotomous (x:Int) : x = 0 ∨ x.IsPos ∨ x.IsNeg := by
   right; left; refine ⟨ c+1, by linarith, ?_ ⟩
   simp_rw [natCast_eq, eq]; abel
 
-/-- Lemma 4.1.5 (trichotomy of integers)-/
+/-- Lemma 4.1.5 (zero is not positive). -/
 theorem Int.not_pos_zero (x:Int) : x = 0 ∧ x.IsPos → False := by
   rintro ⟨ rfl, ⟨ n, _, _ ⟩ ⟩; simp_all [←natCast_ofNat]
 
-/-- Lemma 4.1.5 (trichotomy of integers)-/
+/-- Lemma 4.1.5 (zero is not negative). -/
 theorem Int.not_neg_zero (x:Int) : x = 0 ∧ x.IsNeg → False := by
   rintro ⟨ rfl, ⟨ n, _, hn ⟩ ⟩; simp_rw [←natCast_ofNat, natCast_eq, neg_eq, eq] at hn
   linarith
 
-/-- Lemma 4.1.5 (trichotomy of integers)-/
+/-- Lemma 4.1.5 (positive and negative are disjoint). -/
 theorem Int.not_pos_neg (x:Int) : x.IsPos ∧ x.IsNeg → False := by
   rintro ⟨ ⟨ n, _, rfl ⟩, ⟨ m, _, hm ⟩ ⟩; simp_rw [natCast_eq, neg_eq, eq] at hm
   linarith
 
-/-- Proposition 4.1.6 (laws of algebra) / Exercise 4.1.4 -/
+/-- Proposition 4.1.6 (laws of algebra, additive group) / Exercise 4.1.4 -/
 instance Int.instAddGroup : AddGroup Int :=
   AddGroup.ofLeftAxioms (by 
     intro a b c  
@@ -222,7 +222,7 @@ instance Int.instAddGroup : AddGroup Int :=
       abel
   )
 
-/-- Proposition 4.1.6 (laws of algebra) / Exercise 4.1.4 -/
+/-- Proposition 4.1.6 (laws of algebra, additive commutative group) / Exercise 4.1.4 -/
 instance Int.instAddCommGroup : AddCommGroup Int where
   add_comm := by 
     intro a b
@@ -231,7 +231,7 @@ instance Int.instAddCommGroup : AddCommGroup Int where
     simp_rw[ha,hb,add_eq,eq]
     abel
 
-/-- Proposition 4.1.6 (laws of algebra) / Exercise 4.1.4 -/
+/-- Proposition 4.1.6 (laws of algebra, commutative monoid) / Exercise 4.1.4 -/
 instance Int.instCommMonoid : CommMonoid Int where
   mul_comm := by 
     intro a b
@@ -257,7 +257,7 @@ instance Int.instCommMonoid : CommMonoid Int where
     simp_rw[ofNat_eq,mul_eq,eq]
     ring
 
-/-- Proposition 4.1.6 (laws of algebra) / Exercise 4.1.4 -/
+/-- Proposition 4.1.6 (laws of algebra, commutative ring) / Exercise 4.1.4 -/
 instance Int.instCommRing : CommRing Int where
   left_distrib := by
     intro a b c
@@ -284,7 +284,7 @@ instance Int.instCommRing : CommRing Int where
     simp_rw[ofNat_eq,mul_eq,eq]
     ring
 
-/-- Definition of subtraction -/
+/-- Definition of subtraction (integers). -/
 theorem Int.sub_eq (a b:Int) : a - b = a + (-b) := by rfl
 
 theorem Int.sub_eq_formal_sub (a b:ℕ) : (a:Int) - (b:Int) = a —— b := by
@@ -327,11 +327,11 @@ theorem Int.mul_right_cancel₀ (a b c:Int) (h: a*c = b*c) (hc: c ≠ 0) : a = b
   simpa using distr
 
 
-/-- Definition 4.1.10 (Ordering of the integers) -/
+/-- Definition 4.1.10 (Ordering of the integers, non-strict) -/
 instance Int.instLE : LE Int where
   le n m := ∃ a:ℕ, m = n + a
 
-/-- Definition 4.1.10 (Ordering of the integers) -/
+/-- Definition 4.1.10 (Ordering of the integers, strict) -/
 instance Int.instLT : LT Int where
   lt n m := n ≤ m ∧ n ≠ m
 

@@ -32,7 +32,7 @@ theorem Series.root_test_pos {s : Series}
     set α := α'.toReal
     have hαα' : α' = α := by
       symm; apply coe_toReal
-      . contrapose! h; simp [h]; exact le_top
+      . contrapose! h; simp [h]
       contrapose! hpos; simp [hpos]
     rw [hαα'] at h hpos; norm_cast at h hpos
     set ε := (1-α)/2
@@ -233,7 +233,7 @@ theorem Series.ratio_ineq {c:ℤ → ℝ} (m:ℤ) (hpos: ∀ n ≥ m, c n > 0) :
   have hLpos : 0 ≤ L := by rw [hL'] at hL'pos; norm_cast at hL'pos
   apply le_of_forall_gt_imp_ge_of_dense
   intro y hy
-  by_cases hy' : y = ⊤; · simp [hy']; exact le_top
+  by_cases hy' : y = ⊤; · simp [hy']
   have : y = y.toReal := by symm; apply coe_toReal hy'; contrapose! hy; simp [hy]
   rw [this, hL', EReal.coe_lt_coe_iff] at hy
   set ε := y.toReal - L
@@ -273,7 +273,7 @@ theorem Series.ratio_ineq {c:ℤ → ℝ} (m:ℤ) (hpos: ∀ n ≥ m, c n > 0) :
   calc
     _ ≤ atTop.limsup (fun n:ℤ ↦ ((A^(1/(n:ℝ)) * (L+ε):ℝ):EReal)) := by
       apply limsup_le_limsup <;> try isBoundedDefault
-      unfold EventuallyLE; rw [eventually_atTop]
+      rw [eventually_atTop]
       use N
     _ ≤ (atTop.limsup (fun n:ℤ ↦ ((A^(1/(n:ℝ)):ℝ):EReal))) * (atTop.limsup (fun n:ℤ ↦ ((L+ε:ℝ):EReal))) := by
       convert EReal.limsup_mul_le _ _ _ _ with n
@@ -345,7 +345,7 @@ theorem Series.root_test_inconclusive' : ∃ s:Series,
     rw[heq]
     exact zeta_2_converges
 
-/-- Corollary 7.5.3 (Ratio test)-/
+/-- Corollary 7.5.3 (Ratio test, convergence). -/
 theorem Series.ratio_test_pos {s : Series} (hnon: ∀ n ≥ s.m, s.seq n ≠ 0)
   (h : atTop.limsup (fun n ↦ ((|s.seq (n+1)| / |s.seq n|:ℝ):EReal)) < 1) : s.absConverges := by
     apply Series.root_test_pos (lt_of_le_of_lt _ h)
@@ -353,14 +353,14 @@ theorem Series.ratio_test_pos {s : Series} (hnon: ∀ n ≥ s.m, s.seq n ≠ 0)
     convert hnon using 1 with n
     simp
 
-/-- Corollary 7.5.3 (Ratio test)-/
+/-- Corollary 7.5.3 (Ratio test, divergence). -/
 theorem Series.ratio_test_neg {s : Series} (hnon: ∀ n ≥ s.m, s.seq n ≠ 0)
   (h : atTop.liminf (fun n ↦ ((|s.seq (n+1)| / |s.seq n|:ℝ):EReal)) > 1) : s.diverges := by
     apply Series.root_test_neg (lt_of_lt_of_le h _)
     convert (ratio_ineq s.m _).1.trans (ratio_ineq s.m _).2.1 with n; rfl
     all_goals convert hnon using 1 with n; simp
 
-/-- Corollary 7.5.3 (Ratio test) / Exercise 7.5.3 -/
+/-- Corollary 7.5.3(i) (Ratio test inconclusive, diverges) / Exercise 7.5.3 -/
 theorem Series.ratio_test_inconclusive: ∃ s:Series, (∀ n ≥ s.m, s.seq n ≠ 0) ∧
   atTop.Tendsto (fun n ↦ |s.seq (n+1)| / |s.seq n|) (nhds 1) ∧ s.diverges := by
     use (fun (n:ℕ) ↦ (1:ℝ):Series)
@@ -381,7 +381,7 @@ theorem Series.ratio_test_inconclusive: ∃ s:Series, (∀ n ≥ s.m, s.seq n �
     have : 0 ≤ max N 0 := by omega
     simp[this] at hconv;linarith
 
-/-- Corollary 7.5.3 (Ratio test) / Exercise 7.5.3 -/
+/-- Corollary 7.5.3(ii) (Ratio test inconclusive, absConverges) / Exercise 7.5.3 -/
 theorem Series.ratio_test_inconclusive' : ∃ s:Series, (∀ n ≥ s.m, s.seq n ≠ 0) ∧
   atTop.Tendsto (fun n ↦ |s.seq (n+1)| / |s.seq n|) (nhds 1) ∧ s.absConverges := by
     use zeta_2;split_ands

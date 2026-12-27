@@ -25,7 +25,7 @@ Users of the companion who have completed the exercises in this section are welc
 
 - (Add tip here)
 
---/
+-/
 
 namespace Chapter3
 
@@ -251,7 +251,7 @@ noncomputable abbrev SetTheory.Set.curry_equiv {X Y Z:Set} : (X → Y → Z) ≃
   right_inv _ := by simp
 
 /-- Definition 3.5.6.  The indexing set {name}`I` plays the role of $`{ i : 1 ≤ i ≤ n }` in the text.
-    See Exercise 3.5.10 below for some connections betweeen this concept and the preceding notion
+    See Exercise 3.5.10 below for some connections between this concept and the preceding notion
     of Cartesian product and ordered pair.  -/
 -- tuple is essentially a function
 -- x is I → X indeed, hence ,given i, choose a element xᵢ  in Xᵢ 
@@ -271,7 +271,7 @@ abbrev SetTheory.Set.tuple {I:Set} {X: I → Set} (x: ∀ i, X i) : Object :=
 abbrev SetTheory.Set.iProd {I: Set} (X: I → Set) : Set :=
   ((iUnion I X)^I).specify (fun t ↦ ∃ x : ∀ i, X i, t = tuple x)
 
-/-- Definition 3.5.6 -/
+/-- Definition 3.5.6 (membership in an indexed product) -/
 theorem SetTheory.Set.mem_iProd {I: Set} {X: I → Set} (t:Object) :
     t ∈ iProd X ↔ ∃ x: ∀ i, X i, t = tuple x := by
   simp only [iProd, specification_axiom'']; constructor
@@ -305,7 +305,7 @@ noncomputable abbrev SetTheory.Set.prod_associator (X Y Z:Set) : (X ×ˢ Y) ×ˢ
   right_inv _ := by simp
 
 /--
-  Example 3.5.10. I suspect most of the equivalences will require classical reasoning and only be
+  Example 3.5.10 (a). I suspect most of the equivalences will require classical reasoning and only be
   defined non-computably, but would be happy to learn of counterexamples.
 -/
 noncomputable abbrev SetTheory.Set.singleton_iProd_equiv (i:Object) (X:Set) :
@@ -346,7 +346,7 @@ lemma SetTheory.Set.unique_empty_tuple {X: (∅:Set)  → Set}  { f  : iProd X }
   obtain ⟨x, hx⟩ := x
   simp at hx
 
-/-- Example 3.5.10 -/
+/-- Example 3.5.10 (b) -/
 abbrev SetTheory.Set.empty_iProd_equiv (X: (∅:Set) → Set) : iProd X ≃ Unit where
   toFun := (fun tup ↦ PUnit.unit)
   invFun := fun u ↦ empty_tuple  
@@ -356,7 +356,7 @@ abbrev SetTheory.Set.empty_iProd_equiv (X: (∅:Set) → Set) : iProd X ≃ Unit
   right_inv x := by
     simp
 
-/-- Example 3.5.10 -/
+/-- Example 3.5.10 (c) -/
 noncomputable abbrev SetTheory.Set.iProd_of_const_equiv (I:Set) (X: Set) :
     iProd (fun i:I ↦ X) ≃ (I → X) where
   toFun prod := 
@@ -446,7 +446,7 @@ lemma SetTheory.Set.cartesian_to_triple_fx_eq {X: ({0,1,2}:Set) → Set}
     aesop
 
 
-/-- Example 3.5.10 -/
+/-- Example 3.5.10 (e) -/
 noncomputable abbrev SetTheory.Set.iProd_equiv_prod_triple (X: ({0,1,2}:Set) → Set) :
     iProd X ≃ (X ⟨ 0, by simp ⟩) ×ˢ (X ⟨ 1, by simp ⟩) ×ˢ (X ⟨ 2, by simp ⟩) where
   toFun prod := 
@@ -943,7 +943,7 @@ theorem SetTheory.Set.diff_prod (A B C:Set) : (A \ B) ×ˢ C = (A ×ˢ C) \ (B �
   simp [ha,hab]
   use c
 
-/-- Exercise 3.5.5 -/
+/-- Exercise 3.5.5 (a) -/
 theorem SetTheory.Set.inter_of_prod (A B C D:Set) :
     (A ×ˢ B) ∩ (C ×ˢ D) = (A ∩ C) ×ˢ (B ∩ D) := by
       ext v
@@ -966,7 +966,7 @@ theorem SetTheory.Set.inter_of_prod (A B C D:Set) :
 
 
 
-/- Exercise 3.5.5 -/
+/-- Exercise 3.5.5 (b) -/
 def SetTheory.Set.union_of_prod :
   Decidable (∀ (A B C D:Set), (A ×ˢ B) ∪ (C ×ˢ D) = (A ∪ C) ×ˢ (B ∪ D)) := by
   -- the first line of this construction should be `apply isTrue` or `apply isFalse`.
@@ -979,7 +979,7 @@ def SetTheory.Set.union_of_prod :
   right
   aesop
 
-/- Exercise 3.5.5 -/
+/-- Exercise 3.5.5 (c) -/
 def SetTheory.Set.diff_of_prod :
   Decidable (∀ (A B C D:Set), (A ×ˢ B) \ (C ×ˢ D) = (A \ C) ×ˢ (B \ D)) := by
   -- the first line of this construction should be `apply isTrue` or `apply isFalse`.
@@ -1095,7 +1095,7 @@ theorem SetTheory.Set.iProd_empty_iff {n:ℕ} {X: Fin n → Set} :
       have ⟨xi, hxi⟩  := fx i
       exact nonempty_of_inhabited hxi
 
-/-- Exercise 3.5.9-/
+/-- Exercise 3.5.9 -/
 theorem SetTheory.Set.iUnion_inter_iUnion {I J: Set} (A: I → Set) (B: J → Set) :
     (iUnion I A) ∩ (iUnion J B) = iUnion (I ×ˢ J) (fun p ↦ (A (fst p)) ∩ (B (snd p))) := by
       ext v

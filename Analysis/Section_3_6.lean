@@ -505,7 +505,11 @@ theorem SetTheory.Set.has_card_to_card {X:Set} {n: ℕ}: X.has_card n → X.card
   intro h; simp [card, card_uniq (⟨ n, h ⟩:X.finite).choose_spec h]; aesop
 
 theorem SetTheory.Set.card_to_has_card {X:Set} {n: ℕ} (hn: n ≠ 0): X.card = n → X.has_card n
-  := by grind [card, has_card_card]
+  := by
+  intro h
+  have hX : X.finite := by
+    by_contra hX; simp [card, hX] at h; omega
+  rw [←h]; exact has_card_card hX
 
 theorem SetTheory.Set.card_fin_eq (n:ℕ): (Fin n).has_card n := (has_card_iff _ _).mp ⟨ id, Function.bijective_id ⟩
 
@@ -790,7 +794,7 @@ theorem SetTheory.Set.card_subset {X Y:Set} (hX: X.finite) (hY: Y ⊆ X) :
       apply has_card_to_card at hXc
       omega
 
-/-- Proposition 3.6.14 (c) / Exercise 3.6.4 -/
+/-- Proposition 3.6.14 (c') / Exercise 3.6.4 -/
 theorem SetTheory.Set.card_ssubset {X Y:Set} (hX: X.finite) (hY: Y ⊂ X) :
     Y.card < X.card := by
       obtain ⟨hYf, hYcXc⟩  := card_subset hX hY.1
@@ -904,7 +908,7 @@ theorem SetTheory.Set.card_image {X Y:Set} (hX: X.finite) (f: X → Y) :
       apply has_card_to_card at erase
       omega
 
-/-- Proposition 3.6.14 (d) / Exercise 3.6.4 -/
+/-- Proposition 3.6.14 (d') / Exercise 3.6.4 -/
 theorem SetTheory.Set.card_image_inj {X Y:Set} (hX: X.finite) {f: X → Y}
   (hf: Function.Injective f) : (image f X).card = X.card := by
     have fin := (card_image hX f).1

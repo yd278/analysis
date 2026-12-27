@@ -24,7 +24,7 @@ Users of the companion who have completed the exercises in this section are welc
 
 - (Add tip here)
 
---/
+-/
 
 namespace Chapter3
 
@@ -191,7 +191,7 @@ theorem SetTheory.Set.not_mem_mem (A B:Set) : (A:Object) ∉ B ∨ (B:Object) �
     change (A:Object) ∉ B at x_set
     contradiction
 
-/-- Exercise 3.2.3 -/
+/-- Exercise 3.2.3 (universal specification) -/
 theorem SetTheory.Set.univ_iff : axiom_of_universal_specification ↔
   ∃ (U:Set), ∀ x, x ∈ U := by
     unfold axiom_of_universal_specification 

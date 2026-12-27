@@ -838,7 +838,7 @@ theorem Real.LIM_of_le {x:Real} {a:ℕ → ℚ} (hcauchy: (a:Sequence).IsCauchy)
     linarith
 
 
-/-- Exercise 5.4.8 -/
+/-- Exercise 5.4.8 (b) -/
 theorem Real.LIM_of_ge {x:Real} {a:ℕ → ℚ} (hcauchy: (a:Sequence).IsCauchy) (h: ∀ n, a n ≥ x) :
     LIM a ≥ x := by
     set a' := -a
@@ -913,7 +913,7 @@ theorem Real.max_add (x y z:Real) : max (x + z) (y + z) = max x y + z := by
     simp[this]
   simp[h3]
 
-/-- Exercise 5.4.9 -/
+/-- Exercise 5.4.9 (f) -/
 theorem Real.max_mul (x y :Real) {z:Real} (hz: z.IsPos) : max (x * z) (y * z) = max x y * z := by
   simp[max_eq]
   obtain (h1 | h2| h3) := trichotomous' x y
@@ -966,7 +966,7 @@ theorem Real.min_add (x y z:Real) : min (x + z) (y + z) = min x y + z := by
     simp[this]
   simp[h3]
 
-/-- Exercise 5.4.9 -/
+/-- Exercise 5.4.9 (j) -/
 theorem Real.min_mul (x y :Real) {z:Real} (hz: z.IsPos) : min (x * z) (y * z) = min x y * z := by
   simp[min_eq]
   obtain (h1 | h2| h3) := trichotomous' x y
