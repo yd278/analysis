@@ -1,5 +1,5 @@
 import Mathlib.Tactic
-import Mathlib.Algebra.Field.Power
+import Mathlib.Algebra.Ring.Int.Parity
 import Mathlib.Analysis.SpecialFunctions.Log.Base
 import Analysis.Section_7_1
 /-!
@@ -93,7 +93,7 @@ noncomputable abbrev Series.example_7_2_4 := mk' (m := 1) (fun n ↦ (2:ℝ)^(-n
 
 theorem Series.example_7_2_4a {N:ℤ} (hN: N ≥ 1) : example_7_2_4.partial N = 1 - (2:ℝ)^(-N) := by
   unfold Series.partial
-  induction' N,hN using Int.le_induction with k hk hind
+  induction' N,hN using Int.leInduction with k hk hind
   . norm_num
   simp at hind ⊢ 
   rw[Finset.sum_of_nonempty (by omega)]
@@ -158,7 +158,7 @@ theorem Series.example_7_2_4c : example_7_2_4.sum = 1 := by
 noncomputable abbrev Series.example_7_2_4' := mk' (m := 1) (fun n ↦ (2:ℝ)^(n:ℤ))
 
 theorem Series.example_7_2_4'a {N:ℤ} (hN: N ≥ 1) : example_7_2_4'.partial N = (2:ℝ)^(N+1) - 2 := by
-  induction' N,hN using Int.le_induction with k hk hind
+  induction' N,hN using Int.leInduction with k hk hind
   . simp[Series.partial]
     norm_num
   rw[Series.partial_succ]
@@ -211,7 +211,7 @@ theorem Series.example_7_2_4'b : example_7_2_4'.diverges := by
 
 /-- Proposition 7.2.5 / Exercise 7.2.2 -/
 lemma Series.interval_eq_partial_sub (s:Series) (p q : ℤ) (hpq: p ≤ q) : ∑ n ∈ Finset.Icc p q, s.seq n = s.partial q - s.partial (p-1):= by
-  induction' q,hpq using Int.le_induction with k hk hind
+  induction' q,hpq using Int.leInduction with k hk hind
   . simp
     by_cases hq : p < s.m
     . rw[s.vanish,partial_of_lt,partial_of_lt]
@@ -388,7 +388,7 @@ theorem Series.abs_le {s:Series} (h : s.absConverges) : |s.sum| ≤ s.abs.sum :=
   intro x
   by_cases hx : x ≥ s.m
   . 
-    induction' x,hx using Int.le_induction with k hk hind
+    induction' x,hx using Int.leInduction with k hk hind
     . simp[Series.partial]
     rw[partial_succ _ (by linarith)]
     rw[partial_succ _ (by linarith)]
@@ -584,7 +584,7 @@ theorem Series.convergesTo.add {s t:Series} {L M: ℝ} (hs: s.convergesTo L) (ht
         rw[partial_of_lt (by omega)]
         simp
       simp at hn
-      induction' n,hn using Int.le_induction with k hk hind
+      induction' n,hn using Int.leInduction with k hk hind
       . simp[Series.partial]
         simp[show (s+t).m = s.m by change min s.m t.m = s.m; omega]
         obtain (heq|hlt) := hst.eq_or_lt
@@ -641,7 +641,7 @@ theorem Series.convergesTo.smul {s:Series} {L c: ℝ} (hs: s.convergesTo L) :
         rw[partial_of_lt hlt]
         simp
       replace hge : n ≥ s.m - 1 := by omega
-      induction' n,hge using Int.le_induction with k hk hind 
+      induction' n,hge using Int.leInduction with k hk hind 
       . rw[partial_of_lt (by change s.m - 1 < s.m; simp), partial_of_lt (by simp)];simp
       rw[partial_succ _ (by omega), partial_succ _ (by omega)]
       simp[hind,add_mul]
@@ -697,7 +697,7 @@ theorem Series.convergesTo.sub {s t:Series} {L M: ℝ} (hs: s.convergesTo L) (ht
     . repeat rw[partial_of_lt (by omega)]
       simp
     simp at hnm
-    induction' n,hnm using Int.le_induction with k hk hind
+    induction' n,hnm using Int.leInduction with k hk hind
     . simp[Series.partial,hsubm]
       rw[show (s-t).seq m = s.seq m - t.seq m by rfl]
       obtain (hle|heq|hge) := lt_trichotomy s.m t.m

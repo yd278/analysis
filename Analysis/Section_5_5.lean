@@ -154,7 +154,7 @@ theorem Real.upperBound_between {E: Set Real} {n:ℕ} {L K:ℤ} (hLK: L < K)
         specialize this m
         simp only [P]
         rw[this] at hind
-        assumption
+        exact hind
       have hpk : P K := by
         simp only[P]; assumption
       have hpl : P L := by

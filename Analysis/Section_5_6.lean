@@ -839,7 +839,7 @@ lemma Real.ratPow_eq_one_iff {x:Real} (hx : x > 0) (hx1 : x ≠ 1) {q:ℚ} :q = 
   observe hx0 : x ≥ 0
   observe : x.root qb ≥ 0
   have hxr1: x.root qb ≠ 1 := by
-    contrapose! hx1
+    contrapose hx1
     have : x = x.root qb ^ qb := by exact Eq.symm (pow_of_root hx0 hqa)
     rw[this]
     rw[pow_eq_one_iff_of_ne_zero (by omega)] 

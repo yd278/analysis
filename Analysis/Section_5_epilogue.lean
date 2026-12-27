@@ -346,9 +346,8 @@ lemma Real.equivR_iff (x : Real) (y : ℝ) : y = Real.equivR x ↔ y.toCut = x.t
   rfl
 lemma Real.equivR_iff_lt (x : Real) (y : ℝ) : y = equivR x ↔ ∀ (q:ℚ), q < y ↔ q < x := by 
   rw[equivR_iff x y]
-  simp
-  rw[Set.ext_iff]
-  simp
+  simp[funext_iff]
+
 
 /-- The isomorphism preserves order and ring operations -/
 instance Real.instArchimedean : Archimedean Real where

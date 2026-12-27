@@ -788,37 +788,38 @@ theorem Real.dist_lt_iff (ε x y:Real) : |x-y| < ε ↔ y-ε < x ∧ x < y+ε :=
 
 /-- Exercise 5.4.6 -/
 theorem Real.dist_le_iff (ε x y:Real) : |x-y| ≤ ε ↔ y-ε ≤ x ∧ x ≤ y+ε := by
-rw[abs_le];grind
+  rw[abs_le];grind
+
 
 /-- Exercise 5.4.7 -/
 theorem Real.le_add_eps_iff (x y:Real) : (∀ ε > 0, x ≤ y+ε) ↔ x ≤ y := by
-constructor
-. intro h
-  contrapose! h
-  set d := x - y;
-  have : d/2 > 0 := by simp[d];exact h
-  use d/2;simp[this]
+  constructor
+  . intro h
+    contrapose! h
+    set d := x - y;
+    have : d/2 > 0 := by simp[d];exact h
+    use d/2;simp[this]
+    calc
+      _ < y + d := by simp;simpa[d]
+      _ = _ := by simp[d]
+  intro h ε hε 
   calc
-    _ < y + d := by simp;simpa[d]
-    _ = _ := by simp[d]
-intro h ε hε 
-calc
-  _ ≤ x + ε := by simp; grind
-  _ ≤ _ := by grind
+    _ ≤ x + ε := by simp; grind
+    _ ≤ _ := by grind
 
 /-- Exercise 5.4.7 -/
 theorem Real.dist_le_eps_iff (x y:Real) : (∀ ε > 0, |x-y| ≤ ε) ↔ x = y := by
-constructor
-. intro h
-  set d := |x - y|
-  have : d = 0 := by 
-    by_contra!
-    have : d > 0 := by simpa[d]
-    specialize h (d/2) (by positivity)
-    linarith
-  simpa[d,sub_eq_zero] using this
-intro h ε hε 
-simp[h];grind
+  constructor
+  . intro h
+    set d := |x - y|
+    have : d = 0 := by 
+      by_contra!
+      have : d > 0 := by simpa[d]
+      specialize h (d/2) (by positivity)
+      linarith
+    simpa[d,sub_eq_zero] using this
+  intro h ε hε 
+  simp[h];grind
 
 /-- Exercise 5.4.8 -/
 lemma Real.le_of_coe (q q' : ℚ) : q ≤ q' ↔ (q:Real) ≤ q':= by
