@@ -30,87 +30,80 @@ Users of the companion who have completed the exercises in this section are welc
 namespace Chapter3
 
 export SetTheory (Set Object nat)
-
 variable [SetTheory]
-
 open SetTheory.Set
 
 /-- Definition 3.5.1 (Ordered pair).  One could also have used {lean}`Object × Object` to
 define {name}`OrderedPair` here. -/
 @[ext]
 structure OrderedPair where
-  fst: Object
-  snd: Object
+  fst : Object
+  snd : Object
 
 #check OrderedPair.ext
 
 /-- Definition 3.5.1 (Ordered pair) -/
 @[simp]
 theorem OrderedPair.eq (x y x' y' : Object) :
-    (⟨ x, y ⟩ : OrderedPair) = (⟨ x', y' ⟩ : OrderedPair) ↔ x = x' ∧ y = y' := by aesop
+    (⟨x, y⟩ : OrderedPair) = (⟨x', y'⟩ : OrderedPair) ↔ x = x' ∧ y = y' := by aesop
 
 /-- Helper lemma for Exercise 3.5.1 -/
-lemma SetTheory.Set.pair_eq_singleton_iff {a b c: Object} : {a, b} = ({c}: Set) ↔
-    a = c ∧ b = c := by
-      constructor
-      . 
-        intro h
-        simp[SetTheory.Set.ext_iff] at h
-        have hac := h a
-        have hbc := h b
-        tauto 
-      intro ⟨hac, hbc⟩ 
-      ext x
-      rw[hac,hbc]
-      simp
-
-lemma SetTheory.Set.singleton_eq_singleton_iff {a b:Object} : {a} = ({b} : Set) ↔ a = b := by
+lemma SetTheory.Set.pair_eq_singleton_iff {a b c : Object} :
+    {a, b} = ({c} : Set) ↔ a = c ∧ b = c := by
   constructor
-  . 
-    intro h
-    rw[SetTheory.Set.ext_iff] at h
+  . intro h
+    simp [SetTheory.Set.ext_iff] at h
+    have hac := h a
+    have hbc := h b
+    tauto
+  intro ⟨hac, hbc⟩
+  ext x
+  rw [hac, hbc]
+  simp
+
+lemma SetTheory.Set.singleton_eq_singleton_iff {a b : Object} : {a} = ({b} : Set) ↔ a = b := by
+  constructor
+  . intro h
+    rw [SetTheory.Set.ext_iff] at h
     specialize h a
     simp at h
     exact h
   intro h
-  rw[h]
+  rw [h]
 
-lemma SetTheory.Set.singleton_eq_pair_iff {a b c:Object} :{c} = ({a,b}:Set) ↔ a = c ∧ b = c := by
-  rw[← pair_eq_singleton_iff]
+lemma SetTheory.Set.singleton_eq_pair_iff {a b c : Object} :
+    {c} = ({a,b} : Set) ↔ a = c ∧ b = c := by
+  rw [← pair_eq_singleton_iff]
   constructor <;> intro h <;> symm <;> exact h
 
-lemma SetTheory.Set.pair_eq_pair_iff {a b c d:Object} :  
-    ({a,b}:Set) = {c,d} ↔ a = c ∧ b = d ∨ a = d ∧ b = c := by
-      constructor
-      .
-        intro h
-        exact pair_eq_pair h
-      rintro (⟨h1, h2⟩|⟨h1,h2⟩ ) 
-      <;> rw[h1,h2]
-      ext x
-      simp
-      tauto
+lemma SetTheory.Set.pair_eq_pair_iff {a b c d : Object} :
+    ({a,b} : Set) = {c,d} ↔ a = c ∧ b = d ∨ a = d ∧ b = c := by
+  constructor
+  . intro h
+    exact pair_eq_pair h
+  rintro (⟨h1, h2⟩ | ⟨h1, h2⟩) <;> rw [h1, h2]
+  ext x
+  simp
+  tauto
 
 /-- Exercise 3.5.1, first part -/
 def OrderedPair.toObject : OrderedPair ↪ Object where
-  toFun p := ({ (({p.fst}:Set):Object), (({p.fst, p.snd}:Set):Object) }:Set)
+  toFun p := ({(({p.fst} : Set) : Object), (({p.fst, p.snd} : Set) : Object)} : Set)
   inj' := by
-    simp[Function.Injective]
-    intro p1 p2
-    intro h12
-    simp[SetTheory.Set.ext_iff] at h12
-    have ffst := h12 (({p1.fst}:Set):Object)
+    simp [Function.Injective]
+    intro p1 p2 h12
+    simp [SetTheory.Set.ext_iff] at h12
+    have ffst := h12 (({p1.fst} : Set) : Object)
     simp at ffst
     have fsnd := h12 (SetTheory.set_to_object {p1.fst, p1.snd})
     simp at fsnd
-    obtain (hfstA| hfstB) := ffst <;>
-    obtain (hsndA | hsndB) := fsnd <;>
-    ext 
+    obtain (hfstA | hfstB) := ffst <;> obtain (hsndA | hsndB) := fsnd <;> ext
     all_goals
-      simp_all [singleton_eq_singleton_iff, pair_eq_singleton_iff, singleton_eq_pair_iff,pair_eq_pair_iff]
-    obtain (h1|h2) := hsndB
+      simp_all [singleton_eq_singleton_iff, pair_eq_singleton_iff, singleton_eq_pair_iff,
+        pair_eq_pair_iff]
+    obtain (h1 | h2) := hsndB
     tauto
-    have ⟨h21,h22⟩ := h2
+    have ⟨h21, h22⟩ := h2
     simp_all
 
 instance OrderedPair.inst_coeObject : Coe OrderedPair Object where
@@ -120,92 +113,111 @@ instance OrderedPair.inst_coeObject : Coe OrderedPair Object where
   A technical operation, turning a object $`x` and a set $`Y` to a set $`{x} × Y`, needed to define
   the full Cartesian product
 -/
-abbrev SetTheory.Set.slice (x:Object) (Y:Set) : Set :=
-  Y.replace (P := fun y z ↦ z = (⟨x, y⟩:OrderedPair)) (by grind)
+abbrev SetTheory.Set.slice (x : Object) (Y : Set) : Set :=
+  Y.replace (P := fun y z ↦ z = (⟨x, y⟩ : OrderedPair)) (by grind)
 
 @[simp]
-theorem SetTheory.Set.mem_slice (x z:Object) (Y:Set) :
-    z ∈ (SetTheory.Set.slice x Y) ↔ ∃ y:Y, z = (⟨x, y⟩:OrderedPair) := replacement_axiom _ _
+theorem SetTheory.Set.mem_slice (x z : Object) (Y : Set) :
+    z ∈ (SetTheory.Set.slice x Y) ↔ ∃ y : Y, z = (⟨x, y⟩ : OrderedPair) :=
+  replacement_axiom _ _
 
 /-- Definition 3.5.4 (Cartesian product) -/
-abbrev SetTheory.Set.cartesian (X Y:Set) : Set :=
-  union (X.replace (P := fun x z ↦ z = slice x Y) (by intro _ _ _ ⟨h1, h2⟩; exact h1.trans h2.symm))
+abbrev SetTheory.Set.cartesian (X Y : Set) : Set :=
+  union
+    (X.replace (P := fun x z ↦ z = slice x Y)
+      (by
+        intro _ _ _ ⟨h1, h2⟩; exact h1.trans h2.symm))
 
 /-- This instance enables the ×ˢ notation for Cartesian product. -/
 instance SetTheory.Set.inst_SProd : SProd Set Set Set where
   sprod := cartesian
 
-example (X Y:Set) : X ×ˢ Y = SetTheory.Set.cartesian X Y := rfl
+example (X Y : Set) : X ×ˢ Y = SetTheory.Set.cartesian X Y :=
+  rfl
 
 @[simp]
-theorem SetTheory.Set.mem_cartesian (z:Object) (X Y:Set) :
-    z ∈ X ×ˢ Y ↔ ∃ x:X, ∃ y:Y, z = (⟨x, y⟩:OrderedPair) := by
+theorem SetTheory.Set.mem_cartesian (z : Object) (X Y : Set) :
+    z ∈ X ×ˢ Y ↔ ∃ x : X, ∃ y : Y, z = (⟨x, y⟩ : OrderedPair) := by
   simp only [SProd.sprod, union_axiom]; constructor
-  . intro ⟨ S, hz, hS ⟩; rw [replacement_axiom] at hS; obtain ⟨ x, hx ⟩ := hS
+  . intro ⟨S, hz, hS⟩; rw [replacement_axiom] at hS; obtain ⟨x, hx⟩ := hS
     use x; simp_all
-  rintro ⟨ x, y, rfl ⟩; use slice x Y; refine ⟨ by simp, ?_ ⟩
+  rintro ⟨x, y, rfl⟩; use slice x Y; refine ⟨by simp, ?_⟩
   rw [replacement_axiom]; use x
 
-noncomputable abbrev SetTheory.Set.fst {X Y:Set} (z:X ×ˢ Y) : X :=
+noncomputable abbrev SetTheory.Set.fst {X Y : Set} (z : X ×ˢ Y) : X :=
   ((mem_cartesian _ _ _).mp z.property).choose
 
-noncomputable abbrev SetTheory.Set.snd {X Y:Set} (z:X ×ˢ Y) : Y :=
+noncomputable abbrev SetTheory.Set.snd {X Y : Set} (z : X ×ˢ Y) : Y :=
   (exists_comm.mp ((mem_cartesian _ _ _).mp z.property)).choose
 
-theorem SetTheory.Set.pair_eq_fst_snd {X Y:Set} (z:X ×ˢ Y) :
-    z.val = (⟨ fst z, snd z ⟩:OrderedPair) := by
+theorem SetTheory.Set.pair_eq_fst_snd {X Y : Set} (z : X ×ˢ Y) :
+    z.val = (⟨fst z, snd z⟩ : OrderedPair) := by
   have := (mem_cartesian _ _ _).mp z.property
-  obtain ⟨ y, hy: z.val = (⟨ fst z, y ⟩:OrderedPair)⟩ := this.choose_spec
-  obtain ⟨ x, hx: z.val = (⟨ x, snd z ⟩:OrderedPair)⟩ := (exists_comm.mp this).choose_spec
+  obtain ⟨y, hy : z.val = (⟨fst z, y⟩ : OrderedPair)⟩ := this.choose_spec
+  obtain ⟨x, hx : z.val = (⟨x, snd z⟩ : OrderedPair)⟩ := (exists_comm.mp this).choose_spec
   simp_all [EmbeddingLike.apply_eq_iff_eq]
 
 /-- This equips an {name}`OrderedPair` with proofs that $`x ∈ X` and $`y ∈ Y`. -/
-def SetTheory.Set.mk_cartesian {X Y:Set} (x:X) (y:Y) : X ×ˢ Y :=
-  ⟨(⟨ x, y ⟩:OrderedPair), by simp⟩
+def SetTheory.Set.mk_cartesian {X Y : Set} (x : X) (y : Y) : X ×ˢ Y :=
+  ⟨(⟨x, y⟩ : OrderedPair), by simp⟩
 
 @[simp]
-theorem SetTheory.Set.fst_of_mk_cartesian {X Y:Set} (x:X) (y:Y) :
+theorem SetTheory.Set.fst_of_mk_cartesian {X Y : Set} (x : X) (y : Y) :
     fst (mk_cartesian x y) = x := by
   let z := mk_cartesian x y; have := (mem_cartesian _ _ _).mp z.property
-  obtain ⟨ y', hy: z.val = (⟨ fst z, y' ⟩:OrderedPair) ⟩ := this.choose_spec
-  simp [z, mk_cartesian, Subtype.val_inj] at *; rw [←hy.1]
+  obtain ⟨y', hy : z.val = (⟨fst z, y'⟩ : OrderedPair)⟩ := this.choose_spec
+  simp [z, mk_cartesian, Subtype.val_inj] at *; rw [← hy.1]
+
 @[simp]
-theorem SetTheory.Set.fst_of_OrderedPair {X Y:Set} {x: X} {y: Y} :
-  fst ⟨OrderedPair.toObject { fst := x, snd := y }, by simp; exact subtype_property Y y⟩ = x  := by
-    have := fst_of_mk_cartesian x y
-    unfold mk_cartesian  at this
-    simpa
+theorem SetTheory.Set.fst_of_OrderedPair {X Y : Set} {x : X} {y : Y} :
+    fst
+        ⟨OrderedPair.toObject { fst := x, snd := y }, by
+          simp; exact subtype_property Y y⟩ =
+      x := by
+  have := fst_of_mk_cartesian x y
+  unfold mk_cartesian at this
+  simpa
+
 @[simp]
-theorem SetTheory.Set.fst_of_OrderedPair' {X Y:Set} {x y:Object} (hx : x ∈ X) (hy : y ∈ Y) :
-  fst ⟨OrderedPair.toObject { fst := x, snd := y }, by simp;refine ⟨hx,hy⟩  ⟩  = ⟨x,hx⟩   := by
-    have := fst_of_mk_cartesian ⟨x,hx⟩ ⟨y,hy⟩  
-    unfold mk_cartesian  at this
-    simp_all
+theorem SetTheory.Set.fst_of_OrderedPair' {X Y : Set} {x y : Object} (hx : x ∈ X) (hy : y ∈ Y) :
+    fst
+        ⟨OrderedPair.toObject { fst := x, snd := y }, by
+          simp; refine ⟨hx, hy⟩⟩ =
+      ⟨x, hx⟩ := by
+  have := fst_of_mk_cartesian ⟨x, hx⟩ ⟨y, hy⟩
+  unfold mk_cartesian at this
+  simp_all
+
 @[simp]
-theorem SetTheory.Set.snd_of_mk_cartesian {X Y:Set} (x:X) (y:Y) :
+theorem SetTheory.Set.snd_of_mk_cartesian {X Y : Set} (x : X) (y : Y) :
     snd (mk_cartesian x y) = y := by
   let z := mk_cartesian x y; have := (mem_cartesian _ _ _).mp z.property
-  obtain ⟨ x', hx: z.val = (⟨ x', snd z ⟩:OrderedPair) ⟩ := (exists_comm.mp this).choose_spec
-  simp [z, mk_cartesian, Subtype.val_inj] at *; rw [←hx.2]
+  obtain ⟨x', hx : z.val = (⟨x', snd z⟩ : OrderedPair)⟩ := (exists_comm.mp this).choose_spec
+  simp [z, mk_cartesian, Subtype.val_inj] at *; rw [← hx.2]
 
 @[simp]
-theorem SetTheory.Set.snd_of_OrderedPair {X Y:Set} {x: X} {y:Y} :
-  snd ⟨OrderedPair.toObject { fst := x, snd := y }, by simp;exact subtype_property X x⟩ = y  := by
-    have := snd_of_mk_cartesian x y
-    unfold mk_cartesian  at this
-    simpa
-    
-@[simp]
-theorem SetTheory.Set.snd_of_OrderedPair' {X Y:Set} {x y:Object} (hx : x ∈ X) (hy : y ∈ Y) :
-  snd ⟨OrderedPair.toObject { fst := x, snd := y }, by simp;refine ⟨hx,hy⟩  ⟩  = ⟨y,hy⟩   := by
-    have := snd_of_mk_cartesian ⟨x,hx⟩ ⟨y,hy⟩  
-    unfold mk_cartesian  at this
-    simp_all
+theorem SetTheory.Set.snd_of_OrderedPair {X Y : Set} {x : X} {y : Y} :
+    snd
+        ⟨OrderedPair.toObject { fst := x, snd := y }, by
+          simp; exact subtype_property X x⟩ =
+      y := by
+  have := snd_of_mk_cartesian x y
+  unfold mk_cartesian at this
+  simpa
 
 @[simp]
-theorem SetTheory.Set.mk_cartesian_fst_snd_eq {X Y: Set} (z: X ×ˢ Y) :
-    (mk_cartesian (fst z) (snd z)) = z := by
-  rw [mk_cartesian, Subtype.mk.injEq, pair_eq_fst_snd]
+theorem SetTheory.Set.snd_of_OrderedPair' {X Y : Set} {x y : Object} (hx : x ∈ X) (hy : y ∈ Y) :
+    snd
+        ⟨OrderedPair.toObject { fst := x, snd := y }, by
+          simp; refine ⟨hx, hy⟩⟩ =
+      ⟨y, hy⟩ := by
+  have := snd_of_mk_cartesian ⟨x, hx⟩ ⟨y, hy⟩
+  unfold mk_cartesian at this
+  simp_all
+
+@[simp]
+theorem SetTheory.Set.mk_cartesian_fst_snd_eq {X Y : Set} (z : X ×ˢ Y) :
+    (mk_cartesian (fst z) (snd z)) = z := by rw [mk_cartesian, Subtype.mk.injEq, pair_eq_fst_snd]
 
 /--
   {given -show}`x : X, y : Y`
@@ -213,41 +225,43 @@ theorem SetTheory.Set.mk_cartesian_fst_snd_eq {X Y: Set} (z: X ×ˢ Y) :
   equipped with a proof that {name}`x` is in the left set, and {name}`y` is in the right set.
   Lean pairs like {lean}`(x, y)` are similar to our {name}`OrderedPair`, but more general.
 -/
-noncomputable abbrev SetTheory.Set.prod_equiv_prod (X Y:Set) :
-    ((X ×ˢ Y):_root_.Set Object) ≃ (X:_root_.Set Object) ×ˢ (Y:_root_.Set Object) where
+noncomputable abbrev SetTheory.Set.prod_equiv_prod (X Y : Set) :
+    ((X ×ˢ Y) : _root_.Set Object) ≃ (X : _root_.Set Object) ×ˢ (Y : _root_.Set Object)
+    where
   toFun z := ⟨(fst z, snd z), by simp⟩
   invFun z := mk_cartesian ⟨z.val.1, z.prop.1⟩ ⟨z.val.2, z.prop.2⟩
   left_inv _ := by simp
   right_inv _ := by simp
 
 /-- Example 3.5.5 -/
-example : ({1, 2}: Set) ×ˢ ({3, 4, 5}: Set) = ({
-  ((mk_cartesian (1: Nat) (3: Nat)): Object),
-  ((mk_cartesian (1: Nat) (4: Nat)): Object),
-  ((mk_cartesian (1: Nat) (5: Nat)): Object),
-  ((mk_cartesian (2: Nat) (3: Nat)): Object),
-  ((mk_cartesian (2: Nat) (4: Nat)): Object),
-  ((mk_cartesian (2: Nat) (5: Nat)): Object)
-}: Set) := by ext; aesop
+example :
+    ({1, 2} : Set) ×ˢ ({3, 4, 5} : Set) =
+      ({((mk_cartesian (1 : Nat) (3 : Nat)) : Object),
+          ((mk_cartesian (1 : Nat) (4 : Nat)) : Object),
+          ((mk_cartesian (1 : Nat) (5 : Nat)) : Object),
+          ((mk_cartesian (2 : Nat) (3 : Nat)) : Object),
+          ((mk_cartesian (2 : Nat) (4 : Nat)) : Object),
+          ((mk_cartesian (2 : Nat) (5 : Nat)) : Object)} :
+        Set) := by
+  ext; aesop
 
 /-- Example 3.5.5 / Exercise 3.6.5. There is a bijection between {lean}`X ×ˢ Y` and {lean}`Y ×ˢ X`. -/
-noncomputable abbrev SetTheory.Set.prod_commutator (X Y:Set) : X ×ˢ Y ≃ Y ×ˢ X where
-  toFun z := 
-  ⟨(⟨ snd z, fst z⟩:OrderedPair) , by simp ⟩  
-  invFun z :=  
-  ⟨(⟨ snd z, fst z⟩:OrderedPair) , by simp ⟩  
+noncomputable abbrev SetTheory.Set.prod_commutator (X Y : Set) : X ×ˢ Y ≃ Y ×ˢ X where
+  toFun z := ⟨(⟨snd z, fst z⟩ : OrderedPair), by simp⟩
+  invFun z := ⟨(⟨snd z, fst z⟩ : OrderedPair), by simp⟩
   left_inv z := by
-    rw[← mk_cartesian_fst_snd_eq z,mk_cartesian ]
+    rw [← mk_cartesian_fst_snd_eq z, mk_cartesian]
     simp
   right_inv z := by
-    rw[← mk_cartesian_fst_snd_eq z,mk_cartesian ]
+    rw [← mk_cartesian_fst_snd_eq z, mk_cartesian]
     simp
 
 /-- Example 3.5.5. A function of two variables can be thought of as a function of a pair. -/
-noncomputable abbrev SetTheory.Set.curry_equiv {X Y Z:Set} : (X → Y → Z) ≃ (X ×ˢ Y → Z) where
+noncomputable abbrev SetTheory.Set.curry_equiv {X Y Z : Set} : (X → Y → Z) ≃ (X ×ˢ Y → Z) where
   toFun f z := f (fst z) (snd z)
   invFun f x y := f (mk_cartesian x y)
-  left_inv _ := by ext; simp
+  left_inv _ := by
+    ext; simp
   right_inv _ := by simp
 
 /-- Definition 3.5.6.  The indexing set {name}`I` plays the role of $`{ i : 1 ≤ i ≤ n }` in the text.
@@ -258,47 +272,47 @@ noncomputable abbrev SetTheory.Set.curry_equiv {X Y Z:Set} : (X → Y → Z) ≃
 -- so the tuple itself is an objectified function which 
 -- takes x, wrapped it, change the return type from subType Xᵢ to subType (Bigunion of Xᵢ's)
 -- it can also be seen as a series T, Tᵢ is `tuple x i`
-
-
-abbrev SetTheory.Set.tuple {I:Set} {X: I → Set} (x: ∀ i, X i) : Object :=
-  ((fun i ↦ ⟨ x i, by rw [mem_iUnion]; use i; exact (x i).property ⟩):I → iUnion I X)
-
+abbrev SetTheory.Set.tuple {I : Set} {X : I → Set} (x : ∀ i, X i) : Object :=
+  ((fun i ↦
+      ⟨x i, by
+        rw [mem_iUnion]; use i; exact (x i).property⟩) :
+    I → iUnion I X)
 
 /-- Definition 3.5.6 -/
 -- before specification, it's all possible functions mapping i to all possible elements in bigUnion Xᵢ 
 -- after that ,i can only map to elements in Xᵢ but still as a subtype of the bigunion
-
-abbrev SetTheory.Set.iProd {I: Set} (X: I → Set) : Set :=
-  ((iUnion I X)^I).specify (fun t ↦ ∃ x : ∀ i, X i, t = tuple x)
+abbrev SetTheory.Set.iProd {I : Set} (X : I → Set) : Set :=
+  ((iUnion I X) ^ I).specify (fun t ↦ ∃ x : ∀ i, X i, t = tuple x)
 
 /-- Definition 3.5.6 (membership in an indexed product) -/
-theorem SetTheory.Set.mem_iProd {I: Set} {X: I → Set} (t:Object) :
-    t ∈ iProd X ↔ ∃ x: ∀ i, X i, t = tuple x := by
+theorem SetTheory.Set.mem_iProd {I : Set} {X : I → Set} (t : Object) :
+    t ∈ iProd X ↔ ∃ x : ∀ i, X i, t = tuple x := by
   simp only [iProd, specification_axiom'']; constructor
-  . intro ⟨ ht, x, h ⟩; use x
-  intro ⟨ x, hx ⟩
-  have h : t ∈ (I.iUnion X)^I := by simp [hx]
+  . intro ⟨ht, x, h⟩; use x
+  intro ⟨x, hx⟩
+  have h : t ∈ (I.iUnion X) ^ I := by simp [hx]
   use h, x
 
-theorem SetTheory.Set.tuple_mem_iProd {I: Set} {X: I → Set} (x: ∀ i, X i) :
-    tuple x ∈ iProd X := by rw [mem_iProd]; use x
+theorem SetTheory.Set.tuple_mem_iProd {I : Set} {X : I → Set} (x : ∀ i, X i) :
+    tuple x ∈ iProd X := by
+  rw [mem_iProd]; use x
 
 @[simp]
-theorem SetTheory.Set.tuple_inj {I:Set} {X: I → Set} (x y: ∀ i, X i) :
+theorem SetTheory.Set.tuple_inj {I : Set} {X : I → Set} (x y : ∀ i, X i) :
     tuple x = tuple y ↔ x = y := by
-      constructor
-      . 
-        simp
-        intro hf
-        ext i
-        have hp:=congrArg (fun f => f i) hf 
-        simp at hp
-        exact hp
-      intro h
-      rw[h]
+  constructor
+  . simp
+    intro hf
+    ext i
+    have hp := congrArg (fun f => f i) hf
+    simp at hp
+    exact hp
+  intro h
+  rw [h]
 
 /-- Example 3.5.8. There is a bijection between {lean}`(X ×ˢ Y) ×ˢ Z` and {lean}`X ×ˢ (Y ×ˢ Z)`. -/
-noncomputable abbrev SetTheory.Set.prod_associator (X Y Z:Set) : (X ×ˢ Y) ×ˢ Z ≃ X ×ˢ (Y ×ˢ Z) where
+noncomputable abbrev SetTheory.Set.prod_associator (X Y Z : Set) :
+    (X ×ˢ Y) ×ˢ Z ≃ X ×ˢ (Y ×ˢ Z) where
   toFun p := mk_cartesian (fst (fst p)) (mk_cartesian (snd (fst p)) (snd p))
   invFun p := mk_cartesian (mk_cartesian (fst p) (fst (snd p))) (snd (snd p))
   left_inv _ := by simp
@@ -308,14 +322,17 @@ noncomputable abbrev SetTheory.Set.prod_associator (X Y Z:Set) : (X ×ˢ Y) ×ˢ
   Example 3.5.10 (a). I suspect most of the equivalences will require classical reasoning and only be
   defined non-computably, but would be happy to learn of counterexamples.
 -/
-noncomputable abbrev SetTheory.Set.singleton_iProd_equiv (i:Object) (X:Set) :
-    iProd (fun _:({i}:Set) ↦ X) ≃ X where
-  toFun tup := (((mem_iProd _).mp tup.property).choose) ⟨i, by simp⟩ 
-  invFun x :=  ⟨tuple (fun _ ↦ x),by rw[mem_iProd] ;use (fun _ ↦ x)⟩ 
+noncomputable abbrev SetTheory.Set.singleton_iProd_equiv (i : Object) (X : Set) :
+    iProd (fun _ : ({i} : Set) ↦ X) ≃ X
+    where
+  toFun tup := (((mem_iProd _).mp tup.property).choose) ⟨i, by simp⟩
+  invFun x :=
+    ⟨tuple (fun _ ↦ x), by
+      rw [mem_iProd]; use (fun _ ↦ x)⟩
   left_inv tup := by
-    have spec :=(((mem_iProd _).mp tup.property).choose_spec) 
+    have spec := (((mem_iProd _).mp tup.property).choose_spec)
     ext
-    rw[spec,tuple_inj]
+    rw [spec, tuple_inj]
     simp
     funext i'
     have : i' = ⟨i, by simp⟩ := by
@@ -324,37 +341,38 @@ noncomputable abbrev SetTheory.Set.singleton_iProd_equiv (i:Object) (X:Set) :
       ext
       simp
       exact this
-    rw[this]
+    rw [this]
   right_inv x := by
     simp
     generalize_proofs ex hi
     have spec := ex.choose_spec
-    rw[tuple_inj] at spec
+    rw [tuple_inj] at spec
     simp [← spec]
 
-abbrev SetTheory.Set.empty_tuple  {X: (∅:Set)  → Set}  : iProd X := 
+abbrev SetTheory.Set.empty_tuple {X : (∅ : Set) → Set} : iProd X :=
   let fx : (i : (∅ : Set)) → (X i) := by
-      intro ⟨i, hi⟩ 
-      simp at hi
-  ⟨ tuple fx, by simp; use fx⟩ 
-lemma SetTheory.Set.unique_empty_tuple {X: (∅:Set)  → Set}  { f  : iProd X } : f = empty_tuple := by
-  obtain ⟨f, hf⟩ := f 
-  obtain ⟨h1, rfl⟩ := (mem_iProd _).mp hf 
-  rw[empty_tuple]
+    intro ⟨i, hi⟩
+    simp at hi
+  ⟨tuple fx, by
+    simp; use fx⟩
+
+lemma SetTheory.Set.unique_empty_tuple {X : (∅ : Set) → Set} {f : iProd X} : f = empty_tuple := by
+  obtain ⟨f, hf⟩ := f
+  obtain ⟨h1, rfl⟩ := (mem_iProd _).mp hf
+  rw [empty_tuple]
   congr
   funext x
   obtain ⟨x, hx⟩ := x
   simp at hx
 
 /-- Example 3.5.10 (b) -/
-abbrev SetTheory.Set.empty_iProd_equiv (X: (∅:Set) → Set) : iProd X ≃ Unit where
+abbrev SetTheory.Set.empty_iProd_equiv (X : (∅ : Set) → Set) : iProd X ≃ Unit where
   toFun := (fun tup ↦ PUnit.unit)
-  invFun := fun u ↦ empty_tuple  
+  invFun := fun u ↦ empty_tuple
   left_inv tup := by
     simp
     exact unique_empty_tuple.symm
-  right_inv x := by
-    simp
+  right_inv x := by simp
 
 /-- Example 3.5.10 (c) -/
 noncomputable abbrev SetTheory.Set.iProd_of_const_equiv (I:Set) (X: Set) :
@@ -375,13 +393,14 @@ noncomputable abbrev SetTheory.Set.iProd_of_const_equiv (I:Set) (X: Set) :
     have t := congrArg (fun f => f i) spec
     simp at t
     simp[t]
+
 open Classical in
 noncomputable def SetTheory.Set.cartesian_to_tuple_fx {X: ({0,1}:Set) → Set}
   (pair : (X ⟨0, by simp⟩ ×ˢ X ⟨1, by simp⟩)) : (i: ({0,1}:Set)) → X i := 
     fun ⟨i, hi⟩ =>
       if h : i = 0
         then ⟨fst pair, by simp[h, (fst pair).property]⟩ 
-        else ⟨snd pair, by simp[h]at hi; simp[hi, (snd pair).property]⟩  
+        else ⟨snd pair, by simp[h]at hi; simp[hi, (snd pair).property]⟩
 
 lemma SetTheory.Set.cartesian_to_tuple_fx_eq {X: ({0,1}:Set) → Set}
   {x : ∀ i, X i} : 
@@ -394,6 +413,7 @@ lemma SetTheory.Set.cartesian_to_tuple_fx_eq {X: ({0,1}:Set) → Set}
     have hi' : i = ⟨ 1, by simp⟩ := by
       aesop
     aesop
+
 /-- Example 3.5.10 -/
 noncomputable abbrev SetTheory.Set.iProd_equiv_prod (X: ({0,1}:Set) → Set) :
     iProd X ≃ (X ⟨ 0, by simp ⟩) ×ˢ (X ⟨ 1, by simp ⟩) where
@@ -420,6 +440,7 @@ noncomputable abbrev SetTheory.Set.iProd_equiv_prod (X: ({0,1}:Set) → Set) :
     rw[tuple_inj] at spec
     rw[← spec]
     simp[fx,cartesian_to_tuple_fx]
+
 open Classical in
 noncomputable def SetTheory.Set.cartesian_to_triple_fx {X: ({0,1,2}:Set) → Set}
   (pair : (X ⟨0, by simp⟩ ×ˢ X ⟨1, by simp⟩ ×ˢ X ⟨2, by simp⟩ )) : (i: ({0,1,2}:Set)) → X i := 
@@ -428,7 +449,7 @@ noncomputable def SetTheory.Set.cartesian_to_triple_fx {X: ({0,1,2}:Set) → Set
         then ⟨fst pair, by simp[h, (fst pair).property]⟩ 
         else if h' : i = 1 
           then ⟨fst (snd pair), by simp [h' , (fst (snd pair)).property]⟩ 
-          else ⟨snd (snd pair), by simp[h,h']at hi; simp[hi, (snd (snd pair)).property]⟩  
+          else ⟨snd (snd pair), by simp[h,h']at hi; simp[hi, (snd (snd pair)).property]⟩
 
 lemma SetTheory.Set.cartesian_to_triple_fx_eq {X: ({0,1,2}:Set) → Set}
   {x : ∀ i, X i} : 
@@ -444,7 +465,6 @@ lemma SetTheory.Set.cartesian_to_triple_fx_eq {X: ({0,1,2}:Set) → Set}
     have hi'' : i = ⟨2 , by simp⟩ := by
       aesop
     aesop
-
 
 /-- Example 3.5.10 (e) -/
 noncomputable abbrev SetTheory.Set.iProd_equiv_prod_triple (X: ({0,1,2}:Set) → Set) :
@@ -492,7 +512,6 @@ noncomputable abbrev SetTheory.Set.iProd_equiv_pi (I:Set) (X: I → Set) :
     ext; dsimp
     generalize_proofs _ h
     rw [←(tuple_inj _ _).mp h.choose_spec]
-
 
 /-
 remark: there are also additional relations between these equivalences, but this begins to drift
@@ -639,7 +658,6 @@ abbrev OrderedPair.toObject' : OrderedPair ↪ Object where
       simp[← sother] at case2
     .
       have cases := pair_eq_pair seq
-      simp at cases
       obtain (⟨case1,case12⟩|⟨case1,case22⟩) := cases  
       all_goals
         rw[case1] at fother
@@ -688,6 +706,7 @@ theorem SetTheory.Set.Tuple.eq {n:ℕ} (t t':Tuple n) :
         . simp[eq]; exact prop
         simp[← eq]; exact prop  
       exact eq u
+
 noncomputable abbrev SetTheory.Set.iProd_equiv_tuples (n:ℕ) (X: Fin n → Set) :
     iProd X ≃ { t:Tuple n // ∀ i, (t.x i:Object) ∈ X i } where
   toFun prod := by
@@ -782,7 +801,6 @@ noncomputable abbrev SetTheory.Set.iProd_equiv_tuples (n:ℕ) (X: Fin n → Set)
 theorem OrderedPair.refl (p: OrderedPair) : p = p := by 
   rw[OrderedPair.eq]
   split_ands <;> rfl
-  
 
 theorem OrderedPair.symm (p q: OrderedPair) : p = q ↔ q = p := by
   constructor
@@ -802,7 +820,6 @@ theorem OrderedPair.trans {p q r: OrderedPair} (hpq: p=q) (hqr: q=r) : p=r := by
 theorem SetTheory.Set.tuple_refl {I:Set} {X: I → Set} (a: ∀ i, X i) :
     tuple a = tuple a := by 
     rw[tuple_inj]
-
 
 theorem SetTheory.Set.tuple_symm {I:Set} {X: I → Set} (a b: ∀ i, X i) :
     tuple a = tuple b ↔ tuple b = tuple a := by
@@ -839,7 +856,7 @@ theorem SetTheory.Set.prod_union (A B C:Set) : A ×ˢ (B ∪ C) = (A ×ˢ B) ∪
   obtain (⟨x,⟨y,hy⟩ ,p⟩| ⟨x,⟨y,hy⟩ ,p⟩) := hp 
   all_goals
     have huy : y ∈ B ∪ C  := by simp[hy]
-    use x, ⟨y,huy⟩ 
+    use x, ⟨y,huy⟩
 
 /-- Exercise 3.5.4 -/
 theorem SetTheory.Set.prod_inter (A B C:Set) : A ×ˢ (B ∩ C) = (A ×ˢ B) ∩ (A ×ˢ C) := by
@@ -860,7 +877,7 @@ theorem SetTheory.Set.prod_inter (A B C:Set) : A ×ˢ (B ∩ C) = (A ×ˢ B) ∩
   obtain ⟨hbb, hcc⟩:= hc 
   have hyi : yb ∈ B ∩ C :=  by
     aesop
-  use xb, ⟨yb,hyi⟩ 
+  use xb, ⟨yb,hyi⟩
 
 /-- Exercise 3.5.4 -/
 theorem SetTheory.Set.prod_diff (A B C:Set) : A ×ˢ (B \ C) = (A ×ˢ B) \ (A ×ˢ C) := by
@@ -876,7 +893,7 @@ theorem SetTheory.Set.prod_diff (A B C:Set) : A ×ˢ (B \ C) = (A ×ˢ B) \ (A �
     aesop
   rintro ⟨⟨x,y,hxy⟩ ,h2⟩ 
   specialize h2 x
-  push_neg at h2
+  simp at h2
   aesop
 
 /-- Exercise 3.5.4 -/
@@ -917,6 +934,7 @@ theorem SetTheory.Set.inter_prod (A B C:Set) : (A ∩ B) ×ˢ C = (A ×ˢ C) ∩
   . exact ha
   . rw[hx]; exact hb
   . use ya
+
 /-- Exercise 3.5.4 -/
 theorem SetTheory.Set.diff_prod (A B C:Set) : (A \ B) ×ˢ C = (A ×ˢ C) \ (B ×ˢ C) := by
   ext v
@@ -964,8 +982,6 @@ theorem SetTheory.Set.inter_of_prod (A B C D:Set) :
       split_ands
       <;> tauto
 
-
-
 /-- Exercise 3.5.5 (b) -/
 def SetTheory.Set.union_of_prod :
   Decidable (∀ (A B C D:Set), (A ×ˢ B) ∪ (C ×ˢ D) = (A ∪ C) ×ˢ (B ∪ D)) := by
@@ -974,7 +990,7 @@ def SetTheory.Set.union_of_prod :
   simp
   use {0},{1},{2},{3}
   rw[SetTheory.Set.ext_iff]
-  push_neg
+  push Not
   use ((⟨0,3⟩ : OrderedPair) : Object)
   right
   aesop
@@ -987,7 +1003,7 @@ def SetTheory.Set.diff_of_prod :
   simp
   use {1,2} ,{3,4},{1},{3}
   rw[SetTheory.Set.ext_iff]
-  push_neg
+  push Not
   use ((⟨2,3⟩:OrderedPair) : Object) 
   left
   simp
@@ -1024,13 +1040,13 @@ theorem SetTheory.Set.prod_subset_prod {A B C D:Set}
       simp at hx
       apply h1 at ha
       apply h2 at hb
-      use ⟨a,ha⟩, ⟨b, hb⟩  
+      use ⟨a,ha⟩, ⟨b, hb⟩
 
 def SetTheory.Set.prod_subset_prod' :
   Decidable (∀ (A B C D:Set), A ×ˢ B ⊆ C ×ˢ D ↔ A ⊆ C ∧ B ⊆ D) := by
   -- the first line of this construction should be `apply isTrue` or `apply isFalse`.
   apply isFalse
-  push_neg
+  push Not
   use  {1} ,∅ ,∅  ,∅  
   left
   split_ands
@@ -1045,7 +1061,6 @@ def SetTheory.Set.prod_subset_prod' :
     rw[subset_def] at cont
     specialize cont 1
     simp at cont
-
 
 /-- Exercise 3.5.7 -/
 theorem SetTheory.Set.direct_sum {X Y Z:Set} (f: Z → X) (g: Z → Y) :
@@ -1073,7 +1088,6 @@ theorem SetTheory.Set.direct_sum {X Y Z:Set} (f: Z → X) (g: Z → Y) :
       rw[eqfst,eqsnd] at p1
       rw[p1]at p2
       congr
-
 
 /-- Exercise 3.5.8 -/
 @[simp]
@@ -1103,19 +1117,14 @@ theorem SetTheory.Set.iUnion_inter_iUnion {I J: Set} (A: I → Set) (B: J → Se
       constructor
       .
         rintro ⟨⟨i,hi,hia⟩ ,⟨j,hj,hjb⟩ ⟩ 
-        use (⟨i,j⟩:OrderedPair )
-        simp
-        use ⟨hi, hj⟩ 
-        rw[fst_of_OrderedPair'  hi  hj ]
-        rw[snd_of_OrderedPair'  hi  hj ]
-        exact ⟨hia, hjb⟩ 
-      rintro ⟨p,⟨a,hai,b,hbj,rfl⟩ ,⟨hvA,hvB⟩ ⟩ 
-      rw[fst_of_OrderedPair'  hai  hbj ] at hvA
-      rw[snd_of_OrderedPair' hai  hbj ] at hvB
-      split_ands
-      . 
-        use a, hai 
-      use b, hbj
+        use i,j, ⟨hi,hj⟩ 
+        rw[fst_of_OrderedPair'  hi hj ] 
+        rw[snd_of_OrderedPair'  hi hj ] 
+        tauto
+      rintro ⟨i,j,⟨hi,hj⟩,⟨hvA,hvB⟩  ⟩ 
+      rw[fst_of_OrderedPair'  hi hj ] at hvA
+      rw[snd_of_OrderedPair' hi hj ] at hvB
+      refine ⟨⟨i,hi,hvA⟩ ,⟨j,hj,hvB⟩ ⟩
 
 abbrev SetTheory.Set.graph {X Y:Set} (f: X → Y) : Set :=
   (X ×ˢ Y).specify (fun p ↦ (f (fst p) = snd p))
@@ -1197,7 +1206,6 @@ theorem SetTheory.Set.is_graph {X Y G:Set} (hG: G ⊆ X ×ˢ Y)
           simp_all only
         simp[fx] at hfx
         have unique := hvert (fst p)
-        simp at unique
         rw[hpo]
         have spec := (ExistsUnique.exists unique).choose_spec
         rw[hfx] at spec
@@ -1214,8 +1222,6 @@ theorem SetTheory.Set.is_graph {X Y G:Set} (hG: G ⊆ X ×ˢ Y)
         simp[specification_axiom'',y1]
       rw[gf2]
       simp[specification_axiom'',y2]
-
-
 
 /--
   Exercise 3.5.11. This trivially follows from {name}`SetTheory.Set.powerset_axiom`, but the
@@ -1273,8 +1279,7 @@ theorem SetTheory.Set.powerset_axiom' (X Y:Set) :
           use (f y)
           rw[rvInv']
           simp
-        intro x1 x2
-        intro hr1 hr2
+        intro x1 x2 hr1 hr2
         simp[rvInv',specification_axiom''] at hr1 hr2
         rwa[hr1] at hr2
 
@@ -1326,7 +1331,7 @@ theorem SetTheory.Set.powerset_axiom' (X Y:Set) :
       specialize hS1 F
       specialize hS2 F
       simp[hS1,hS2]
-  
+
 /-- Exercise 3.5.12, with errata from web site incorporated -/
 lemma SetTheory.Set.nat_ind { P : nat → Prop } (pzero : P (nat_equiv 0))  (psucc : (∀ n, P (nat_equiv n) → P (nat_equiv (n+1)))) : ∀ n, P (nat_equiv n) := by
   intro n

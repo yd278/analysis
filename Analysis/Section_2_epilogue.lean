@@ -98,7 +98,9 @@ abbrev Chapter2.Nat.equivNat_ordered_ring : Chapter2.Nat ≃+*o ℕ where
 lemma Chapter2.Nat.pow_eq_pow (n m : Chapter2.Nat) :
     n.toNat ^ m.toNat = (n^m).toNat := by
       induction' m with m mh
-      . simp
+      . 
+        change n.toNat ^ zero.toNat = (n ^ (0:Nat)).toNat
+        simp
       rw[succ_toNat, pow_succ, map_mul, ← mh]
       ring
 
